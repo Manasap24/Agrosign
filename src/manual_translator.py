@@ -98,20 +98,11 @@ def _term_signs(text: str, events: list[dict]) -> tuple[list[dict], list[dict]]:
 
 def translate_manual(text: str) -> dict:
     if not str(text or "").strip():
-        return {
-            "total_sentences": 0,
-            "translations": [],
-            "complete_video_sequence": [],
-            "process_sequence": [],
-            "ideal_event_sequence": [],
-            "ideal_sign_sequence": [],
-            "renderable_sign_sequence": [],
-            "missing_sign_concepts": [],
-            "sign_fallbacks": [],
-            "translation_diagnostics": [],
-        }
+        return _empty_result()
     sentences = split_sentences(text)
     sentence_detections = detect_process_many(sentences)
+    resolver = _resolver() if USE_ISL_ORDER else None
+
     translation_results = []
     complete_video_sequence = []
     ideal_sign_sequence = []
@@ -121,6 +112,8 @@ def translate_manual(text: str) -> dict:
     diagnostics = []
     all_processes = []
     ideal_event_sequence = []
+    fallback_tokens_all = []
+    isl_missing_words = []          # words with no sign (informational)
     global_index = 0
     last_named_agent = ""
     prior_events = []
@@ -149,9 +142,9 @@ def translate_manual(text: str) -> dict:
             event["sequence_index"] = global_index
             ideal_event_sequence.append(event)
             agent = str(event.get("agent", "")).strip()
-            if agent.lower() in {"he", "she", "they", "it", "we", "i"} and last_named_agent:
+            if agent.lower() in PRONOUNS and last_named_agent:
                 event["agent"] = last_named_agent
-            elif agent and agent.lower() not in {"he", "she", "they", "it", "we", "i"}:
+            elif agent and agent.lower() not in PRONOUNS:
                 last_named_agent = agent
             for link in event.get("temporal_links", []):
                 # Detector links are sentence-local; translate their target to
@@ -194,22 +187,21 @@ def translate_manual(text: str) -> dict:
                 "polarity_rendered": video_result["polarity_rendered"],
                 "translation_diagnostics": video_result["translation_diagnostics"],
             })
+            evidence = str(event.get("evidence", ""))
+            sequence_items.append({
+                "position": event.get("clause_index", event.get("sequence_index", 0)),
+                "gloss": video_result["ideal_gloss"],
+                "video": video_result["video_sequence"],
+                "ideal": video_result["ideal_sign_sequence"],
+                "renderable": video_result["renderable_sign_sequence"],
+            })
+            paragraph_context_signs.update(
+                str(sign).lower() for sign in video_result.get("ideal_gloss", [])
+            )
             all_processes.append(event["process_name"])
-            sentence_videos.extend(video_result["video_sequence"])
-            ideal_sign_sequence.extend(video_result["ideal_sign_sequence"])
-            renderable_sign_sequence.extend(video_result["renderable_sign_sequence"])
             fallbacks.extend(video_result["fallbacks"])
             diagnostics.extend(video_result["translation_diagnostics"])
-            for missing in video_result["missing_sign_concepts"]:
-                item = missing_by_id.get(missing["concept_id"])
-                if item is None:
-                    item = dict(missing)
-                    missing_by_id[missing["concept_id"]] = item
-                else:
-                    previous = [x.strip() for x in item.get("example_sentence", "").split(" | ")]
-                    normalize = lambda value: value.strip().rstrip(".!?").lower()
-                    if normalize(sentence) not in {normalize(value) for value in previous}:
-                        item["example_sentence"] = (item.get("example_sentence", "") + " | " + sentence).strip(" |")
+            collect_missing(video_result, sentence)
 
         term_ideals, term_clips = _term_signs(sentence, [item["event"] for item in sentence_events])
         seen_paths = {clip["path"] for item in sentence_events
@@ -229,8 +221,14 @@ def translate_manual(text: str) -> dict:
         ideal_sign_sequence.extend(sentence_ideal_terms)
         renderable_sign_sequence.extend(sentence_term_clips)
         complete_video_sequence.extend(sentence_videos)
+        ideal_sign_sequence.extend(sentence_ideal)
+        renderable_sign_sequence.extend(sentence_renderable)
         translation_results.append({
             "sentence": sentence,
+            # English source text is the meaning shown beside the ISL gloss.
+            "meaning": sentence.strip(),
+            "isl_gloss": sentence_gloss,
+            "isl_gloss_text": " ".join(sentence_gloss),
             "sentence_index": sentence_index,
             "processes": sentence_events,
             "events": [item["event"] for item in sentence_events],
@@ -242,6 +240,8 @@ def translate_manual(text: str) -> dict:
 
     return {
         "total_sentences": len(sentences),
+        "meaning": " ".join(item["meaning"] for item in translation_results),
+        "isl_gloss": [token for item in translation_results for token in item["isl_gloss"]],
         "translations": translation_results,
         "complete_video_sequence": complete_video_sequence,
         "process_sequence": all_processes,
@@ -251,4 +251,6 @@ def translate_manual(text: str) -> dict:
         "missing_sign_concepts": list(missing_by_id.values()),
         "sign_fallbacks": fallbacks,
         "translation_diagnostics": diagnostics,
+        "fallback_sign_sequence": fallback_tokens_all,
+        "isl_missing_words": isl_missing_words,
     }

@@ -31,8 +31,17 @@ function Results() {
     .map((item) => item.sentence)
     .join(" ");
   const meaningText = data.meaning || originalText;
-  const glossTokens = data.isl_gloss || data.translations
-    .flatMap((item) => item.isl_gloss || []);
+  const responseGloss = Array.isArray(data.isl_gloss) ? data.isl_gloss : [];
+  const sentenceGloss = data.translations
+    .flatMap((item) => Array.isArray(item.isl_gloss) ? item.isl_gloss : []);
+  const signSequenceGloss = (data.ideal_sign_sequence || [])
+    .map((item) => typeof item === 'string' ? item : item?.concept_id || item?.concept)
+    .filter(Boolean);
+  // An empty array is truthy in JavaScript, so explicitly check for gloss tokens.
+  // Older backend responses can fall back to concepts already in the playlist.
+  const glossTokens = responseGloss.length > 0
+    ? responseGloss
+    : sentenceGloss.length > 0 ? sentenceGloss : signSequenceGloss;
   const missingSigns = [...new Map(
     (data.missing_sign_concepts || [])
       .filter((item) => item && item.video_available === false)

@@ -1,10 +1,22 @@
 """Translate document text into ordered events and sign-video sequences."""
 
 import re
+from functools import lru_cache
 
+from config import BASE_DIR
+from isl_sequence import END_MARKERS, Resolver, build_vocabulary, event_context_signs, map_words
 from preprocessing import split_sentences
 from process_detector import detect_process_many, normalize_word
-from sign_sequence_generator import generate_video_sequence, load_sign_term_entries
+from sign_sequence_generator import (
+    generate_video_sequence,
+    load_concept_metadata,
+    load_sign_term_entries,
+)
+
+
+@lru_cache(maxsize=1)
+def _gloss_resolver() -> Resolver:
+    return Resolver(build_vocabulary(BASE_DIR / "dataset" / "agro_terms.csv"))
 
 
 def _matches_temporal_reference(reference: dict, prior_event: dict) -> bool:
@@ -98,11 +110,22 @@ def _term_signs(text: str, events: list[dict]) -> tuple[list[dict], list[dict]]:
 
 def translate_manual(text: str) -> dict:
     if not str(text or "").strip():
-        return _empty_result()
+        return {
+            "total_sentences": 0,
+            "meaning": "",
+            "isl_gloss": [],
+            "translations": [],
+            "complete_video_sequence": [],
+            "process_sequence": [],
+            "ideal_event_sequence": [],
+            "ideal_sign_sequence": [],
+            "renderable_sign_sequence": [],
+            "missing_sign_concepts": [],
+            "sign_fallbacks": [],
+            "translation_diagnostics": [],
+        }
     sentences = split_sentences(text)
     sentence_detections = detect_process_many(sentences)
-    resolver = _resolver() if USE_ISL_ORDER else None
-
     translation_results = []
     complete_video_sequence = []
     ideal_sign_sequence = []
@@ -112,16 +135,19 @@ def translate_manual(text: str) -> dict:
     diagnostics = []
     all_processes = []
     ideal_event_sequence = []
-    fallback_tokens_all = []
-    isl_missing_words = []          # words with no sign (informational)
     global_index = 0
     last_named_agent = ""
+    last_signed_agent = ""
     prior_events = []
+    paragraph_context_signs = set()
+    concept_metadata = load_concept_metadata()
+    gloss_resolver = _gloss_resolver()
 
     for sentence_index, sentence in enumerate(sentences, start=1):
         detection = sentence_detections[sentence_index - 1]
         sentence_events = []
         sentence_videos = []
+        sentence_gloss = []
         sentence_ideal_terms = []
         sentence_term_clips = []
         local_to_global = {}
@@ -142,9 +168,9 @@ def translate_manual(text: str) -> dict:
             event["sequence_index"] = global_index
             ideal_event_sequence.append(event)
             agent = str(event.get("agent", "")).strip()
-            if agent.lower() in PRONOUNS and last_named_agent:
+            if agent.lower() in {"he", "she", "they", "it", "we", "i"} and last_named_agent:
                 event["agent"] = last_named_agent
-            elif agent and agent.lower() not in PRONOUNS:
+            elif agent and agent.lower() not in {"he", "she", "they", "it", "we", "i"}:
                 last_named_agent = agent
             for link in event.get("temporal_links", []):
                 # Detector links are sentence-local; translate their target to
@@ -166,7 +192,74 @@ def translate_manual(text: str) -> dict:
                 event["temporal_links"] = [{"relation": "then", "to_sequence_index": global_index - 1}]
             local_to_global[local_index] = global_index
             prior_events.append(event)
-            video_result = generate_video_sequence({**process, "event": event})
+
+            # Assemble the gloss as context + action concept for this event.
+            # The video resolver can still produce all clips, but should not
+            # rescan each event's full sentence and repeat the farmer/topic.
+            detected_concepts = list(event.get("sign_concepts") or process.get("sign_concepts") or [])
+            markers = [concept for concept in detected_concepts
+                       if str(concept).upper() in END_MARKERS]
+            process_concepts = [concept for concept in detected_concepts
+                                if str(concept).upper() not in END_MARKERS]
+            process_keys = []
+            omit = {sign.lower() for sign in paragraph_context_signs}
+            for concept in process_concepts:
+                record = concept_metadata.get(str(concept).upper())
+                if record:
+                    component_keys = [str(sign).lower() for sign in record["sign_concepts"]]
+                    process_keys.extend(component_keys)
+                    omit.update(component_keys)
+
+            agent_keys = map_words(str(event.get("agent", "")).lower().split(),
+                                   gloss_resolver, spot=True)
+            agent_key = agent_keys[0] if agent_keys else ""
+            if agent_key and agent_key == last_signed_agent:
+                omit.add(agent_key)
+            elif agent_key:
+                last_signed_agent = agent_key
+
+            context = event_context_signs(event, gloss_resolver, omit=omit)
+            pre_context = [str(sign).upper() for sign in context["pre"]]
+            patient_context = map_words(
+                str(event.get("patient", "")).lower().split(), gloss_resolver, spot=True
+            )
+            for sign in patient_context:
+                normalized = str(sign).upper()
+                if normalized not in pre_context and normalized.lower() not in paragraph_context_signs:
+                    pre_context.append(normalized)
+            paragraph_context_signs.update(sign.lower() for sign in pre_context)
+
+            action_key = gloss_resolver.resolve(str(event.get("action", "")), spot=True)
+            process_gloss = list(dict.fromkeys(str(sign).upper() for sign in process_keys))
+            event_gloss = list(pre_context)
+            if action_key and action_key.upper() not in event_gloss and action_key.upper() not in process_gloss:
+                event_gloss.append(action_key.upper())
+            event_gloss.extend(sign for sign in process_gloss if sign not in event_gloss)
+            marker_gloss = {
+                "NEGATION": "NOT",
+                "CESSATION": "STOP",
+                "HYPOTHETICAL": "MAY",
+            }
+            event_gloss.extend(marker_gloss.get(str(marker).upper(), str(marker).upper())
+                               for marker in markers)
+            event_gloss.extend(str(sign).upper() for sign in context["post"]
+                               if str(sign).upper() not in event_gloss)
+
+            ordered_concepts = list(pre_context)
+            if action_key and action_key not in [sign.lower() for sign in process_keys]:
+                ordered_concepts.append(action_key.upper())
+            ordered_concepts.extend(process_concepts)
+            ordered_concepts.extend(markers)
+            ordered_concepts.extend(str(sign).upper() for sign in context["post"])
+            event["sign_concepts_detected"] = detected_concepts
+            event["sign_concepts"] = ordered_concepts
+            process_for_video = {
+                **process,
+                "sign_concepts": ordered_concepts,
+                "context_signs_resolved": True,
+                "event": event,
+            }
+            video_result = generate_video_sequence(process_for_video)
             sentence_events.append({
                 "process_id": event["process_id"],
                 "process_name": event["process_name"],
@@ -187,21 +280,23 @@ def translate_manual(text: str) -> dict:
                 "polarity_rendered": video_result["polarity_rendered"],
                 "translation_diagnostics": video_result["translation_diagnostics"],
             })
-            evidence = str(event.get("evidence", ""))
-            sequence_items.append({
-                "position": event.get("clause_index", event.get("sequence_index", 0)),
-                "gloss": video_result["ideal_gloss"],
-                "video": video_result["video_sequence"],
-                "ideal": video_result["ideal_sign_sequence"],
-                "renderable": video_result["renderable_sign_sequence"],
-            })
-            paragraph_context_signs.update(
-                str(sign).lower() for sign in video_result.get("ideal_gloss", [])
-            )
             all_processes.append(event["process_name"])
+            sentence_videos.extend(video_result["video_sequence"])
+            sentence_gloss.extend(event_gloss)
+            ideal_sign_sequence.extend(video_result["ideal_sign_sequence"])
+            renderable_sign_sequence.extend(video_result["renderable_sign_sequence"])
             fallbacks.extend(video_result["fallbacks"])
             diagnostics.extend(video_result["translation_diagnostics"])
-            collect_missing(video_result, sentence)
+            for missing in video_result["missing_sign_concepts"]:
+                item = missing_by_id.get(missing["concept_id"])
+                if item is None:
+                    item = dict(missing)
+                    missing_by_id[missing["concept_id"]] = item
+                else:
+                    previous = [x.strip() for x in item.get("example_sentence", "").split(" | ")]
+                    normalize = lambda value: value.strip().rstrip(".!?").lower()
+                    if normalize(sentence) not in {normalize(value) for value in previous}:
+                        item["example_sentence"] = (item.get("example_sentence", "") + " | " + sentence).strip(" |")
 
         term_ideals, term_clips = _term_signs(sentence, [item["event"] for item in sentence_events])
         seen_paths = {clip["path"] for item in sentence_events
@@ -210,6 +305,7 @@ def translate_manual(text: str) -> dict:
             if clip["path"] not in seen_paths:
                 sentence_ideal_terms.append(ideal)
                 sentence_term_clips.append(clip)
+                sentence_gloss.append(ideal["concept_id"])
                 seen_paths.add(clip["path"])
         if not sentence_events and not sentence_term_clips:
             diagnostics.append({
@@ -221,11 +317,8 @@ def translate_manual(text: str) -> dict:
         ideal_sign_sequence.extend(sentence_ideal_terms)
         renderable_sign_sequence.extend(sentence_term_clips)
         complete_video_sequence.extend(sentence_videos)
-        ideal_sign_sequence.extend(sentence_ideal)
-        renderable_sign_sequence.extend(sentence_renderable)
         translation_results.append({
             "sentence": sentence,
-            # English source text is the meaning shown beside the ISL gloss.
             "meaning": sentence.strip(),
             "isl_gloss": sentence_gloss,
             "isl_gloss_text": " ".join(sentence_gloss),
@@ -251,6 +344,4 @@ def translate_manual(text: str) -> dict:
         "missing_sign_concepts": list(missing_by_id.values()),
         "sign_fallbacks": fallbacks,
         "translation_diagnostics": diagnostics,
-        "fallback_sign_sequence": fallback_tokens_all,
-        "isl_missing_words": isl_missing_words,
     }

@@ -68,7 +68,7 @@ ACTION_WORDS = {
     "manure", "apply", "applies", "applied", "use", "uses", "used", "using", "spray", "sprays", "sprayed",
     "sprinkle", "sprinkled", "control", "controls", "controlled", "manage",
     "managed", "harvest", "harvests", "harvested", "reap", "reaped", "collect",
-    "collected", "spread", "protect", "protects", "protected", "protecting",
+    "collected", "spread",
     # Verb vocabulary used by the full process catalogue (assessment,
     # monitoring, planning, and post-harvest activities).
     "assess", "assesses", "assessed", "evaluate", "evaluates", "evaluated",
@@ -291,29 +291,6 @@ def _clause_spans(text: str) -> list[tuple[str, str]]:
                 main_clauses[0] = (first_clause, first_relation or "after")
             return [*((clause, "after_reference") for clause, _ in subclauses), *main_clauses]
 
-    # Embedded temporal clauses need the same treatment as fronted ones.
-    # Without this split, "prepares the field before planting seeds" is sent
-    # to the detector as one event, so the planting/seed signs leak into the
-    # soil-preparation event and appear before the preparation sign.
-    trailing_temporal = re.match(r"(?is)^(.+?)\s+\b(before|after)\b\s+(.+)$", clean)
-    if trailing_temporal:
-        main, relation, reference = trailing_temporal.groups()
-        main_parts = _clause_spans(main)
-        reference_parts = _clause_spans(reference)
-        if relation.lower() == "before":
-            if main_parts:
-                first, _ = main_parts[-1]
-                main_parts[-1] = (first, "before")
-            return main_parts + [(part, "before_reference") for part, _ in reference_parts]
-        return ([(part, "after_reference") for part, _ in reference_parts]
-                + [(part, "after" if i == 0 else rel) for i, (part, rel) in enumerate(main_parts)])
-
-    # Ignore a fronted condition while splitting its main clause. The full
-    # sentence remains available as retrieval context for process scoring.
-    conditional = re.match(r"(?i)\s*(?:when|if|while|because|since)\s+.+?,\s*(.+)$", clean)
-    if conditional:
-        return _clause_spans(conditional.group(1))
-
     actions = sorted(ACTION_WORDS, key=len, reverse=True)
     action_lookahead = r"(?=" + "|".join(re.escape(a) for a in actions) + r"\b)"
     # Split explicit discourse sequencing and coordinated verb events, not every "and".
@@ -332,16 +309,7 @@ def _clause_spans(text: str) -> list[tuple[str, str]]:
         # Conjunctions split only when followed by another supported action.
         first_word = re.match(r"[a-z]+", tail.lstrip(" ,"), flags=re.I)
         action_led = bool(first_word and normalize_word(first_word.group(0)) in ACTION_WORDS)
-        # Passive coordinated clauses often begin with their patient rather
-        # than the verb: "weeds are removed, and crops are protected".
-        tail_doc = _nlp()(tail)
-        passive_or_full_clause = (
-            any(t.dep_ in {"nsubj", "nsubjpass"} for t in tail_doc)
-            and any(normalize_word(t.lemma_.lower()) in ACTION_WORDS
-                    and t.pos_ in {"VERB", "AUX"} for t in tail_doc)
-        )
-        if not marker and not (re.match(action_lookahead, tail.lstrip(" ,"), flags=re.I)
-                               or action_led or passive_or_full_clause):
+        if not marker and not (re.match(action_lookahead, tail.lstrip(" ,"), flags=re.I) or action_led):
             continue
         # A bare comma marks a coordinated action only when there is already
         # an action on its left and the continuation starts with a supported
@@ -383,17 +351,11 @@ def _clause_spans(text: str) -> list[tuple[str, str]]:
                 while root.head != root and root.head.pos_ not in {"VERB", "AUX"}:
                     root = root.head
                 subject = piece[subject_token.idx:subject_token.idx + len(subject_token.text)]
-        first_word = re.match(r"[a-z]+", piece.lstrip(), flags=re.I)
-        starts_with_action = bool(first_word and normalize_word(first_word.group(0)) in ACTION_WORDS)
         starts_with_subject = bool(subject and re.match(
             r"(?i)^(?:(?:the|a|an)\s+)?" + re.escape(subject) + r"\b", piece
         ))
-        # Carry the subject only into verb-led fragments. A coordinated clause
-        # that starts with its own patient ("crops are protected") already has
-        # an explicit subject and should remain intact.
-        if subject and not starts_with_subject and starts_with_action:
-            prefix = subject if subject.lower() in {"he", "she", "they", "we", "you", "i"} else f"The {subject}"
-            piece = f"{prefix} {piece}"
+        if subject and not starts_with_subject and any(_phrase_present(piece, a) for a in actions):
+            piece = f"{subject} {piece}"
         result.append((piece, relation))
     return result
 
@@ -521,17 +483,6 @@ def _event_features(clause: str) -> dict:
         patient = next((c.text for c in noun_chunks if c.root.dep_ not in {"nsubj", "nsubjpass"}), "")
 
     lowered = clause.lower().replace("’", "'").replace("‘", "'")
-    # Exclude the noun phrase after a contrastive negation from process
-    # matching. In "applies fertilizer, not pesticide", pesticide is not
-    # evidence for Pesticide Application.
-    contrast = re.search(
-        r",\s*(?:but\s+)?not\s+([^,.;]+)$|,\s*rather\s+than\s+([^,.;]+)$",
-        lowered,
-    )
-    if contrast:
-        excluded = next((group for group in contrast.groups() if group), "")
-        words.difference_update(normalize_word(w) for w in re.findall(r"[a-z]+", excluded))
-        lemmas.difference_update(normalize_word(w) for w in re.findall(r"[a-z]+", excluded))
     has_explicit_subject = subject is not None
     # Scope negation to the selected action. Trailing contrast such as
     # "applies fertilizer, not pesticide" negates a noun, not the action.
@@ -539,23 +490,23 @@ def _event_features(clause: str) -> dict:
     if action is not None:
         neg_token = next((token for token in action.children
                           if token.idx < action.idx
-                          and (token.dep_ == "neg" or token.lower_ in {"not", "no", "n't", "never"})), None)
+                          and (token.dep_ == "neg" or token.lower_ in {"not", "n't", "never"})), None)
         if neg_token is not None:
             negation = neg_token.text
         else:
             prefix = re.sub(r"[^a-z']+", " ", clause[:action.idx].lower().replace("’", "'").replace("‘", "'")).strip()
             match = re.search(
                 r"(?:\b(?:do|does|did|should|must|will|can|could|would|has|have|had)\s+)?"
-                r"(not|no|n't|never)\s*$", prefix
+                r"(not|n't|never)\s*$", prefix
             )
             if match:
                 negation = match.group(1)
     if negation:
         polarity = "negative"
         status = "negated" if has_explicit_subject else "prohibited"
-        if re.search(r"\b(?:should|must)\s+(?:not|never|no)\b|\b(?:shouldn't|mustn't)\b", lowered) or (
+        if re.search(r"\b(?:should|must)\s+not\b|\b(?:shouldn't|mustn't)\b", lowered) or (
             not has_explicit_subject
-            and re.search(r"\b(?:do|does|did)\s+(?:not|never|no)\b|\b(?:don't|doesn't|didn't)\b|^\s*no\b", lowered)
+            and re.search(r"\b(?:do|does|did)\s+not\b|\b(?:don't|doesn't|didn't)\b", lowered)
         ):
             status = "prohibited"
         polarity_evidence = negation
@@ -587,11 +538,9 @@ def _score_profiles(clause: str, features: dict, top_k: int = 12, query_vector=N
     profiles = catalogue["profiles"]
     if not profiles:
         return []
-    # Process decisions must be supported by this event's clause. Using the
-    # entire paragraph here lets a nearby word (for example "crops") pull in
-    # unrelated events such as crop rotation or fertilization.
+    retrieval_text = context_text or clause
     if catalogue["model"] is not None and query_vector is None:
-        query_vector = catalogue["model"].encode(clause, convert_to_tensor=True, normalize_embeddings=True)
+        query_vector = catalogue["model"].encode(retrieval_text, convert_to_tensor=True, normalize_embeddings=True)
     semantic = (util.cos_sim(query_vector, catalogue["vectors"])[0]
                 if catalogue["model"] is not None else None)
     profiles_by_id = {profile["process_id"]: profile for profile in profiles}
@@ -626,8 +575,7 @@ def _score_profiles(clause: str, features: dict, top_k: int = 12, query_vector=N
                 action_fit = 0.0
         # A subtype must be explicitly present; semantic resemblance alone must
         # not turn ordinary irrigation into sprinkler/drip irrigation.
-        if (profile["process_id"] in {"DRIP_IRRIGATION", "SPRINKLER_IRRIGATION", "ORGANIC_FERTILIZATION"}
-                and not method):
+        if profile["parent_id"] in {"IRRIGATION", "FERTILIZATION"} and not method:
             continue
         parent = profiles_by_id.get(profile["parent_id"])
         if parent is not None:
@@ -704,10 +652,12 @@ def _detect_general_clause(clause: str, relation: str, index: int, query_vector=
     catalogue = _catalogue()
     if catalogue["model"] is None:
         return None
-    query = query_vector if query_vector is not None else catalogue["model"].encode(clause, convert_to_tensor=True, normalize_embeddings=True)
+    retrieval_text = context_text or clause
+    query = query_vector if query_vector is not None else catalogue["model"].encode(retrieval_text, convert_to_tensor=True, normalize_embeddings=True)
     similarities = util.cos_sim(query, catalogue["vectors"])[0]
     candidates = []
     for profile_index, profile in enumerate(catalogue["all_profiles"]):
+        profile_tokens = set(tokenize(profile["profile_text"]))
         name_tokens = set(tokenize(profile["process_name"]))
         # A term anywhere in a long description is weak evidence for a verb.
         # Require an action compatible with the process name or explicit
@@ -716,8 +666,8 @@ def _detect_general_clause(clause: str, relation: str, index: int, query_vector=
         phrase_fit = float(_phrase_present(clause, profile["process_name"]) or features["action"] in name_tokens)
         patient_tokens = set(tokenize(features["patient"]))
         if patient_tokens & {"it", "them", "this", "that"}:
-            patient_tokens.update(tokenize(context_text or clause))
-        object_fit = float(bool(patient_tokens & name_tokens))
+            patient_tokens = set(tokenize(retrieval_text))
+        object_fit = float(bool(patient_tokens & profile_tokens))
         semantic = float(similarities[profile_index].item())
         if not (action_fit or phrase_fit or (semantic >= 0.62 and object_fit)):
             continue
@@ -801,57 +751,15 @@ def _bart_verify_candidates(clause: str, ranked: list[dict]) -> tuple[dict | Non
 
 def _detect_clause(clause: str, relation: str, index: int, query_vector=None,
                    context_text: str = "", coordinated_action: bool = False) -> AgriculturalEvent | None:
-    # “Ready for sowing” describes a purpose or state, not an action in progress.
-    if re.search(r"\b(?:ready|prepared)\s+for\s+(?:the\s+)?(?:sowing|planting)\b", clause, re.I):
-        return None
     features = _event_features(clause)
     features["coordinated_action"] = coordinated_action
     profiles = _catalogue()["profiles"]
-    scored_profiles = _score_profiles(clause, features, max(SCORING_CONFIG["top_k"], len(profiles)),
-                                      query_vector, context_text)
-    ranked = scored_profiles
+    ranked = _score_profiles(clause, features, max(SCORING_CONFIG["top_k"], len(profiles)),
+                              query_vector, context_text)
     # Do not let a semantically similar but action-incompatible profile block
     # a lower-ranked process whose action and object fit the clause.
-    accepted = [candidate for candidate in ranked
-                if candidate["action_fit"] > 0 and candidate["score"] >= SCORING_CONFIG["accept"]]
-    # Prefer the curated organic-fertilizer subtype when the input explicitly
-    # names an organic product; the broader fertilization profile also matches
-    # its action and crop object and can otherwise win on generic evidence.
-    if re.search(r"\b(?:organic\s+fertili[sz]\w*|organic\s+manure|biofertili[sz]\w*)\b", clause, re.I):
-        organic = next((candidate for candidate in scored_profiles
-                        if candidate["profile"]["process_id"] == "ORGANIC_FERTILIZATION"), None)
-        if organic is not None and organic["action_fit"] > 0 and organic["phrase_fit"] > 0:
-            accepted = [organic] + [candidate for candidate in accepted if candidate is not organic]
-    # Compost incorporated into soil is a soil amendment. The generic
-    # fertilization profile also matches "add" and can otherwise win because
-    # its category is more common in the training examples.
-    elif re.search(r"\bcompost\b", clause, re.I) and re.search(r"\bsoil\b", clause, re.I):
-        amendment = next((candidate for candidate in scored_profiles
-                          if candidate["profile"]["process_id"] == "SOIL_AMENDMENT"), None)
-        if amendment is not None and amendment["action_fit"] > 0 and amendment["phrase_fit"] > 0:
-            accepted = [amendment] + [candidate for candidate in accepted if candidate is not amendment]
-    # Prefer the specific pest-management profile over broad crop protection
-    # when the sentence explicitly mentions pests or insects.
-    elif (re.search(r"\bprotect\w*\b", clause, re.I)
-          and re.search(r"\b(?:pests?|insects?)\b", clause + " " + context_text, re.I)):
-        pest_control = next((candidate for candidate in scored_profiles
-                             if candidate["profile"]["process_id"] == "PEST_CONTROL"), None)
-        if pest_control is not None and pest_control["action_fit"] > 0:
-            accepted = [pest_control] + [candidate for candidate in accepted if candidate is not pest_control]
-    elif (re.search(r"\b(?:spray\w*|apply\w*|treat\w*)\b", clause, re.I)
-          and re.search(r"\b(?:pesticides?|insecticides?|herbicides?|fungicides?)\b", clause, re.I)):
-        pesticide_application = next((candidate for candidate in scored_profiles
-                                      if candidate["profile"]["process_id"] == "PESTICIDE_APPLICATION"), None)
-        if pesticide_application is not None and pesticide_application["action_fit"] > 0:
-            accepted = [pesticide_application] + [candidate for candidate in accepted
-                                                   if candidate is not pesticide_application]
-    elif (features["action"] in {"remove", "clear", "weed"}
-          and re.search(r"\bweeds?\b", clause, re.I)):
-        weeding = next((candidate for candidate in scored_profiles
-                        if candidate["profile"]["process_id"] == "WEEDING"), None)
-        if weeding is not None and weeding["action_fit"] > 0:
-            accepted = [weeding] + [candidate for candidate in accepted if candidate is not weeding]
-    ranked = accepted
+    ranked = [candidate for candidate in ranked
+              if candidate["action_fit"] > 0 and candidate["score"] >= SCORING_CONFIG["accept"]]
     if not ranked:
         return None
     best, bart_verified, bart_score = _bart_verify_candidates(clause, ranked)
@@ -924,7 +832,8 @@ def _detect_clause(clause: str, relation: str, index: int, query_vector=None,
 def detect_process_many(sentences: list[str]) -> list[dict]:
     """Detect a document's sentences with one batched embedding call."""
     clauses_by_sentence = [_clause_spans(sentence) for sentence in sentences]
-    flat_clauses = [clause for groups in clauses_by_sentence for clause, _ in groups]
+    flat_clauses = [f"{sentence} {clause}" for sentence, groups in zip(sentences, clauses_by_sentence)
+                    for clause, _ in groups]
     model = _catalogue()["model"]
     vectors = (model.encode(flat_clauses, batch_size=32, convert_to_tensor=True, normalize_embeddings=True)
                if model is not None and flat_clauses else None)
@@ -932,9 +841,8 @@ def detect_process_many(sentences: list[str]) -> list[dict]:
     vector_index = 0
     for clauses in clauses_by_sentence:
         events = []
-        unmatched_clauses = []
         sentence_context = sentences[len(results)]
-        for clause_index, (clause, relation) in enumerate(clauses):
+        for clause, relation in clauses:
             query_vector = vectors[vector_index] if vectors is not None else None
             vector_index += 1
             event_relation = relation if relation != "coordinated" else ""
@@ -948,7 +856,6 @@ def detect_process_many(sentences: list[str]) -> list[dict]:
                 # fragments keep the established compound-operation behavior.
                 existing = next((item for item in events
                                  if item.process_id == event.process_id
-                                 and item.action == event.action
                                  and item.polarity == event.polarity
                                  and item.status == event.status
                                  and relation != "coordinated"
@@ -977,8 +884,7 @@ def detect_process_many(sentences: list[str]) -> list[dict]:
             "context_verified": event.context_verified,
             "event": event.to_dict(),
         } for event in events]
-        results.append({"processes": process_rows, "events": [event.to_dict() for event in events],
-                        "unmatched_clauses": unmatched_clauses})
+        results.append({"processes": process_rows, "events": [event.to_dict() for event in events]})
     return results
 
 

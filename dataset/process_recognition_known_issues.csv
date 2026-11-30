@@ -1,0 +1,17 @@
+issue_id,category,text,expected_process_ids,observed_process_ids,triage_note
+K01,composting,The farmer prepared compost from farm waste.,COMPOSTING,,No event detected for a clear composting action.
+K02,rainwater harvesting,The farmer harvests rainwater for the farm.,RAINWATER_HARVESTING,,This wording was missed; the alternate "collected rainwater for the field" is verified in the benchmark.
+K03,drainage management,The farmer improved drainage after heavy rain.,DRAINAGE_MANAGEMENT,,No event detected for a clear drainage management action.
+K04,pruning,The farmer pruned the plants for better growth.,PRUNING,,No event detected for a clear pruning action.
+K05,post-harvest drying,The farmer dries the harvested grain.,DRYING,HARVESTING,The drying action was assigned to harvesting.
+K06,post-harvest drying,The harvested grains were dried under sunlight.,DRYING,,No event detected for a passive drying action.
+K07,storage,The farmer stores the harvested grain.,GRAIN_STORAGE,HARVESTING,Storage wording was assigned to harvesting; the alternate "stores grain after drying" is verified in the benchmark.
+K08,packaging,The harvested produce was packed before transportation.,PACKAGING,,No event detected for a clear packaging action.
+K09,transportation,The farmer transports the harvested grain to market.,TRANSPORTATION,HARVESTING,The transportation action was assigned to harvesting.
+K10,pest scouting,The farmer scouts the crop for pests.,PEST_SCOUTING,,No event detected for an explicit scouting action.
+K11,disease management,The farmer treats the crop for disease.,DISEASE_MANAGEMENT,,No event detected for an explicit disease treatment action.
+K12,crop rotation,The farmer practiced crop rotation.,CROP_ROTATION,,No event detected for an explicit crop rotation action.
+K13,dairy farming,The farmer raised cows for milk production.,DAIRY_FARMING,,No event detected for a clear dairy farming action.
+K14,poultry farming,The farmer reared chickens for egg production.,POULTRY_FARMING,,No event detected for a clear poultry farming action.
+K15,cattle management,The farmer ensured regular veterinary check-ups.,CATTLE_MANAGEMENT,,No event detected for a clear cattle management action.
+K16,nursery management,The farmer raises seedlings in a nursery.,NURSERY_MANAGEMENT,,No event detected for a clear nursery management action.

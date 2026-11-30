@@ -1,0 +1,34 @@
+case_id,category,text,expected_process_ids,expected_status,expected_ideal_concepts
+E01,soil assessment,The farmer tested the soil before planting.,SOIL_TESTING,asserted,SOIL_TESTING
+E02,water management,The farmer collected rainwater for the field.,RAINWATER_HARVESTING,asserted,RAINWATER_HARVESTING
+E03,crop establishment,The farmer transplants seedlings into the field.,TRANSPLANTING,asserted,TRANSPLANTING
+E04,post-harvest threshing,The farmer threshes the harvested grain.,THRESHING,asserted,THRESHING
+E05,grain storage,The farmer stores grain after drying.,GRAIN_STORAGE,asserted,GRAIN_STORAGE
+E06,livestock goat rearing,The farmer raises goats for milk and meat.,GOAT_REARING,asserted,GOAT_REARING
+E07,weed management,The farmer weeds the crop.,WEEDING,asserted,WEEDING
+E08,soil fertility,Manuring improved soil fertility.,MANURING,asserted,MANURING
+E09,crop inspection,The farmer inspects the crop regularly.,FIELD_INSPECTION,asserted,FIELD_INSPECTION
+E10,soil monitoring,The farmer measures soil moisture before irrigating.,SOIL_MOISTURE_MONITORING,asserted,SOIL_MOISTURE_MONITORING
+E11,field planning,"First, select a well-drained field for the crop.",FIELD_SELECTION,asserted,FIELD_SELECTION
+E12,land clearing,Clear the field of weeds and stones.,LAND_CLEARING,asserted,LAND_CLEARING
+E13,soil amendment,Add compost to the soil and mix it well.,SOIL_AMENDMENT,asserted,SOIL_AMENDMENT|ORGANIC_FERTILIZATION
+E14,bed preparation,Prepare raised beds to improve drainage.,BED_PREPARATION,asserted,BED_PREPARATION
+E15,soil moisture management,Maintain soil moisture during dry weather.,SOIL_MOISTURE_CONSERVATION,asserted,SOIL_MOISTURE_CONSERVATION
+E16,negated process,The farmer does not weed the field.,WEEDING,negated,NEGATION|WEEDING
+E17,prohibited process,Do not thresh the grain.,THRESHING,prohibited,NEGATION|THRESHING
+E18,cessation,The farmer stopped irrigating the crops.,IRRIGATION,ceased,CESSATION|IRRIGATION
+E19,cessation,The farmer stopped weeding the field.,WEEDING,ceased,CESSATION|WEEDING
+E20,hypothetical process,The farmer may weed the field.,WEEDING,hypothetical,HYPOTHETICAL|WEEDING
+E21,hypothetical storage,The farmer may store the grain.,GRAIN_STORAGE,hypothetical,HYPOTHETICAL|GRAIN_STORAGE
+E22,conditional if,The farmer weeds the field if weeds appear.,WEEDING,asserted,WEEDING
+E23,conditional unless,The farmer transplants seedlings unless the soil is waterlogged.,TRANSPLANTING,asserted,TRANSPLANTING
+E24,conditional until,The farmer weeds the field until no weeds remain.,WEEDING,asserted,WEEDING
+E25,conditional unless,The farmer applies manure unless the soil is already fertile.,SOIL_AMENDMENT,asserted,SOIL_AMENDMENT
+E26,conditional until,The farmer stores the grain until the store is dry.,GRAIN_STORAGE,asserted,GRAIN_STORAGE
+E27,ordered sequence,"First test the soil, then add compost, then sow seeds, and finally irrigate the field.",SOIL_TESTING|SOIL_AMENDMENT|SEED_SOWING|IRRIGATION,asserted,SOIL_TESTING|SOIL_AMENDMENT|ORGANIC_FERTILIZATION|SEED_SOWING|IRRIGATION
+E28,ordered sequence,"First prepare the soil, then transplant the seedlings, and finally irrigate the field.",SOIL_PREPARATION|TRANSPLANTING|IRRIGATION,asserted,SOIL_PREPARATION|TRANSPLANTING|IRRIGATION
+E29,ordered sequence,"Sow the seeds, then weed the field, and finally harvest the crop.",SEED_SOWING|WEEDING|HARVESTING,asserted,SEED_SOWING|WEEDING|HARVESTING
+E30,ambiguous verb distractor,The farmer drinks water.,,unknown,
+E31,non-agricultural action distractor,The worker repairs a bicycle.,,unknown,
+E32,general statement distractor,Soil fertility affects crop yield.,,unknown,
+E33,non-instruction distractor,The farmer says water is important for crops.,,unknown,

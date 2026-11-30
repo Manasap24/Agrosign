@@ -6,7 +6,7 @@ from functools import lru_cache
 from config import BASE_DIR
 from isl_sequence import END_MARKERS, Resolver, build_vocabulary, event_context_signs, map_words
 from preprocessing import split_sentences
-from process_detector import detect_process_many, normalize_word
+from process_detector import _nlp, detect_process_many, normalize_word
 from sign_sequence_generator import (
     generate_video_sequence,
     load_concept_metadata,
@@ -36,6 +36,13 @@ def _matches_temporal_reference(reference: dict, prior_event: dict) -> bool:
 def _term_signs(text: str, events: list[dict]) -> tuple[list[dict], list[dict]]:
     """Match mapped lexical terms to signs without creating process events."""
     if any(str(event.get("polarity", "positive")).lower() == "negative" for event in events):
+        return [], []
+    if not events and any(
+        token.pos_ == "VERB" and token.lemma_.lower() != "use"
+        for token in _nlp()(text)
+    ):
+        # An isolated mapped noun such as "tractor" is useful. A lexical hit
+        # inside an unsupported action sentence must not become a playlist.
         return [], []
     searchable = str(text).lower()
     searchable = re.sub(r"\b(before|after)\b.*$", " ", searchable)
@@ -72,20 +79,19 @@ def _term_signs(text: str, events: list[dict]) -> tuple[list[dict], list[dict]]:
                 break
         if not matched or entry["path"] in seen_paths:
             continue
-        event_material = " ".join(
-            str(event.get(field, ""))
-            for event in events
-            for field in ("action", "patient", "method_text")
-        ).lower()
-        event_words = [normalize_word(word) for word in re.findall(r"[a-z]+", event_material)]
-        canonical_words = [normalize_word(word) for word in re.findall(r"[a-z]+", entry["keyword"])]
-        if canonical_words and any(
-            event_words[index:index + len(canonical_words)] == canonical_words
-            for index in range(len(event_words) - len(canonical_words) + 1)
-        ):
-            # Event arguments/actions are already handled by the process-level
-            # sign mapping; term augmentation is for additional sentence terms.
-            continue
+        if events:
+            # Process concepts already supply action and patient clips. Keep
+            # only the explicit actor as an independent lexical addition.
+            agent_text = " ".join(str(event.get("agent", "")) for event in events).lower()
+            agent_words = [normalize_word(word) for word in re.findall(r"[a-z]+", agent_text)]
+            agent_match = any(
+                (alias_words := [normalize_word(word) for word in re.findall(r"[a-z]+", alias)])
+                and any(agent_words[index:index + len(alias_words)] == alias_words
+                        for index in range(len(agent_words) - len(alias_words) + 1))
+                for alias in [entry["keyword"], *entry["synonyms"].split("|")]
+            )
+            if not agent_match:
+                continue
         seen_paths.add(entry["path"])
         ideals.append({
             "concept": entry["keyword"].replace("_", " ").title(),
@@ -253,11 +259,14 @@ def translate_manual(text: str) -> dict:
             ordered_concepts.extend(str(sign).upper() for sign in context["post"])
             event["sign_concepts_detected"] = detected_concepts
             event["sign_concepts"] = ordered_concepts
+            video_concepts = list(process_concepts)
+            video_concepts.extend(markers)
+            video_event = {**event, "sign_concepts": video_concepts}
             process_for_video = {
                 **process,
-                "sign_concepts": ordered_concepts,
+                "sign_concepts": video_concepts,
                 "context_signs_resolved": True,
-                "event": event,
+                "event": video_event,
             }
             video_result = generate_video_sequence(process_for_video)
             sentence_events.append({
@@ -314,7 +323,8 @@ def translate_manual(text: str) -> dict:
                 "message": "No keyword or synonym in the agricultural sign mapping matched this input.",
             })
         sentence_videos.extend(clip["path"] for clip in sentence_term_clips)
-        ideal_sign_sequence.extend(sentence_ideal_terms)
+        if not sentence_events:
+            ideal_sign_sequence.extend(sentence_ideal_terms)
         renderable_sign_sequence.extend(sentence_term_clips)
         complete_video_sequence.extend(sentence_videos)
         translation_results.append({
@@ -326,7 +336,8 @@ def translate_manual(text: str) -> dict:
             "processes": sentence_events,
             "events": [item["event"] for item in sentence_events],
             "video_sequence": sentence_videos,
-            "ideal_sign_sequence": [concept for item in sentence_events for concept in item["ideal_sign_sequence"]] + sentence_ideal_terms,
+            "ideal_sign_sequence": ([concept for item in sentence_events for concept in item["ideal_sign_sequence"]]
+                                    + ([] if sentence_events else sentence_ideal_terms)),
             "renderable_sign_sequence": [clip for item in sentence_events for clip in item["renderable_sign_sequence"]] + sentence_term_clips,
             "missing_sign_concepts": [concept for item in sentence_events for concept in item["missing_sign_concepts"]],
         })

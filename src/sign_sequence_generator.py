@@ -127,6 +127,12 @@ def load_concept_metadata() -> dict[str, dict]:
 def _video_for_key(key: str) -> str | None:
 
     key = str(key).strip().lower()
+    # The current catalogue has no separately mapped NOT sign. The CSV's
+    # ``not`` synonym points at a lexical clip, but that clip is not approved
+    # as a polarity marker; negative events must remain unrendered until a
+    # dedicated modifier mapping is supplied.
+    if key == "not":
+        return None
     relative = load_sign_videos().get(key)
 
     # Sign keywords may be referred to by a synonym in process metadata
@@ -393,7 +399,7 @@ def _resolve_ideal_concept(concept_id: str, event: dict, example: str) -> tuple[
         "video_available": (
             bool(available)
             and len(available) == len(direct_paths)
-            and (concept_type != "process" or _video_for_key(concept_id.lower()) is not None)
+            and (concept_type != "process" or concept_id.lower() in {key.lower() for key in keys})
         ),
         "required_for_sequence": True,
 

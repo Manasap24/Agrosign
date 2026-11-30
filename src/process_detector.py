@@ -273,6 +273,20 @@ def _clause_spans(text: str) -> list[tuple[str, str]]:
     # Split only when the temporal tail itself contains an agricultural action
     # and object; phrases such as "before the rain" remain part of the main
     # clause and cannot become a spurious event.
+    action_names = "|".join(re.escape(action) for action in sorted(ACTION_WORDS, key=len, reverse=True))
+    coordinated_after = re.match(
+        rf"(?is)^(.+?)\s+\b(before|after)\b\s+(.+?)\s+\band\b\s+({action_names})\b(.*)$",
+        clean,
+    )
+    if coordinated_after:
+        main, relation, reference, next_action, remainder = coordinated_after.groups()
+        main_clauses = _clause_spans(main.strip())
+        if main_clauses:
+            first_clause, first_relation = main_clauses[0]
+            main_clauses[0] = (first_clause, first_relation or relation.lower())
+        continuation = f"{next_action}{remainder}"
+        return [*main_clauses, *_clause_spans(continuation.strip())]
+
     postposed = re.match(r"(?is)^(.+?)\s+\b(before|after)\b\s+(.+?)\s*[.!?]*$", clean)
     if postposed:
         main, relation, subclause = postposed.groups()

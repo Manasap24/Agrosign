@@ -1,3 +1,4 @@
+# Legacy Streamlit prototype; src/main.py is the active FastAPI backend.
 import streamlit as st
 from dataset import load_dataset
 import streamlit.components.v1 as components

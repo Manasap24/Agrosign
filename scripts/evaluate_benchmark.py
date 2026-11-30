@@ -166,9 +166,10 @@ def bounded_grid(cases: list[dict[str, str]], baseline: dict) -> list[dict]:
         ("BART trigger -0.05", {"bart_trigger_score": 0.50}),
         ("BART trigger +0.05", {"bart_trigger_score": 0.60}),
     ]
-    rows = [{"candidate": "Current", **baseline["overall"]}]
+    rows = [{"candidate": "Current", "overrides": {}, **baseline["overall"]}]
     for label, overrides in candidates[1:]:
-        rows.append({"candidate": label, **evaluate_config(cases, overrides)})
+        rows.append({"candidate": label, "overrides": overrides,
+                     **evaluate_config(cases, overrides)})
     return rows
 
 
@@ -230,12 +231,34 @@ def build_report(cases: list[dict[str, str]], full: dict, bart_disabled: dict,
         )
     best_f1 = max(row["f1"] for row in grid)
     current_f1 = next(row["f1"] for row in grid if row["candidate"] == "Current")
+    best_candidate = max(grid, key=lambda row: row["f1"])
+    selected_config = (
+        {**config, **best_candidate["overrides"]}
+        if best_f1 > current_f1 else dict(config)
+    )
+    selected_label = best_candidate["candidate"] if best_f1 > current_f1 else "Current retained"
     decision = (
         "The current configuration was retained: no bounded candidate improved F1."
         if best_f1 <= current_f1
         else "A bounded candidate improved F1; inspect the table before adopting it."
     )
     lines.extend(["", decision])
+
+    lines.extend([
+        "",
+        "## Configuration before and after recalibration",
+        "",
+        "| Configuration | Action | Object | Phrase | Semantic | Accept | Ambiguity margin | BART trigger | F1 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        f"| Before | {config['action']:.2f} | {config['object']:.2f} | {config['phrase']:.2f} "
+        f"| {config['semantic']:.2f} | {config['accept']:.2f} | {config['ambiguity_margin']:.2f} "
+        f"| {config['bart_trigger_score']:.2f} | {_percent(current_f1)} |",
+        f"| After: {selected_label} | {selected_config['action']:.2f} | "
+        f"{selected_config['object']:.2f} | {selected_config['phrase']:.2f} "
+        f"| {selected_config['semantic']:.2f} | {selected_config['accept']:.2f} "
+        f"| {selected_config['ambiguity_margin']:.2f} | "
+        f"{selected_config['bart_trigger_score']:.2f} | {_percent(best_f1)} |",
+    ])
 
     lines.extend([
         "",

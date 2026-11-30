@@ -54,6 +54,13 @@ Generated from 49 cases in `process_recognition_benchmark.csv` and `process_reco
 
 The current configuration was retained: no bounded candidate improved F1.
 
+## Configuration before and after recalibration
+
+| Configuration | Action | Object | Phrase | Semantic | Accept | Ambiguity margin | BART trigger | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Before | 0.35 | 0.20 | 0.20 | 0.25 | 0.48 | 0.06 | 0.55 | 100.0% |
+| After: Current retained | 0.35 | 0.20 | 0.20 | 0.25 | 0.48 | 0.06 | 0.55 | 100.0% |
+
 ## Status and video coverage
 
 - Status accuracy on labeled event cases (first event only): 42/42 (100.0%).

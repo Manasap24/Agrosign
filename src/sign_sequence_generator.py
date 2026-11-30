@@ -38,8 +38,6 @@ def load_sign_videos() -> dict[str, str]:
     }
 
 @lru_cache(maxsize=1)
-
-@lru_cache(maxsize=1)
 def load_agro_term_rows() -> list[dict]:
     """Load canonical keywords and synonyms for sentence-level matching."""
     terms_path = BASE_DIR / "dataset" / "agro_terms.csv"

@@ -41,7 +41,6 @@ SCORING_CONFIG = {
     # The curated catalogue is intentionally small; retain enough ranked
     # candidates for specific agricultural actions to beat broad neighbours.
     "top_k": 12,
-    "legacy_semantic_min": 0.72,
 }
 
 ACTION_WORDS = {
@@ -653,66 +652,6 @@ def _score_profiles(clause: str, features: dict, top_k: int = 12, query_vector=N
                        "action_fit": action_fit, "object_fit": object_fit,
                        "phrase_fit": phrase_fit, "method": method})
     return sorted(scored, key=lambda x: x["score"], reverse=True)[:top_k]
-
-
-def _detect_general_clause(clause: str, relation: str, index: int, query_vector=None,
-                           context_text: str = "") -> AgriculturalEvent | None:
-    """Fallback over legacy process rows not yet given curated event metadata."""
-    features = _event_features(clause)
-    if not features["action"] or features["action"] in {"drink", "eat", "repair", "walk", "sleep"}:
-        return None
-    if not features["has_agricultural_object"] and not re.search(r"\b(farmer|farmers|agricultur|crop|field|soil|seed|plant)\b", clause, re.I):
-        return None
-    catalogue = _catalogue()
-    if catalogue["model"] is None:
-        return None
-    retrieval_text = context_text or clause
-    query = query_vector if query_vector is not None else catalogue["model"].encode(retrieval_text, convert_to_tensor=True, normalize_embeddings=True)
-    similarities = util.cos_sim(query, catalogue["vectors"])[0]
-    candidates = []
-    for profile_index, profile in enumerate(catalogue["all_profiles"]):
-        profile_tokens = set(tokenize(profile["profile_text"]))
-        name_tokens = set(tokenize(profile["process_name"]))
-        # A term anywhere in a long description is weak evidence for a verb.
-        # Require an action compatible with the process name or explicit
-        # process phrase; the curated profiles handle synonym-rich actions.
-        action_fit = float(features["action"] in name_tokens)
-        phrase_fit = float(_phrase_present(clause, profile["process_name"]) or features["action"] in name_tokens)
-        patient_tokens = set(tokenize(features["patient"]))
-        if patient_tokens & {"it", "them", "this", "that"}:
-            patient_tokens = set(tokenize(retrieval_text))
-        object_fit = float(bool(patient_tokens & profile_tokens))
-        semantic = float(similarities[profile_index].item())
-        if not (action_fit or phrase_fit or (semantic >= 0.62 and object_fit)):
-            continue
-        score = 0.35 * action_fit + 0.20 * object_fit + 0.15 * phrase_fit + 0.30 * max(0.0, min(1.0, (semantic + 1.0) / 2.0))
-        candidates.append((score, semantic, profile, action_fit, object_fit))
-    candidates.sort(key=lambda x: x[0], reverse=True)
-    if not candidates:
-        return None
-    score, semantic, profile, action_fit, object_fit = candidates[0]
-    second_score = candidates[1][0] if len(candidates) > 1 else 0.0
-    exact_process_action = _phrase_present(clause, profile["process_name"]) or features["action"] in set(tokenize(profile["process_name"]))
-    if (score < 0.60 or not action_fit or not object_fit
-            or (not exact_process_action and semantic < SCORING_CONFIG["legacy_semantic_min"])
-            or (score - second_score < SCORING_CONFIG["ambiguity_margin"] and not exact_process_action)):
-        return None
-    process_id = re.sub(r"[^A-Z0-9]+", "_", profile["process_name"].upper()).strip("_")
-    sign_concepts = [key.upper() for key in profile["sign_concepts"]]
-    links = []
-    if relation in {"after", "before", "then", "next", "finally", "subsequently", "afterwards"}:
-        links.append({"relation": relation, "to_sequence_index": index + 1 if relation == "before" else max(1, index - 1)})
-    return AgriculturalEvent(
-        process_id=process_id, process_name=profile["process_name"],
-        action=features["action"], agent=features["agent"], patient=features["patient"],
-        polarity=features["polarity"], polarity_evidence=features["polarity_evidence"],
-        status=features["status"], tense=features["tense"],
-        sequence_index=index, temporal_links=links, evidence=clause.strip(),
-        confidence=round(score, 4), confidence_level=_confidence_level(score),
-        context_verified=True, category=profile["category"], sign_concepts=sign_concepts,
-        semantic_confidence=round(semantic, 4), sequence_relation=relation,
-        condition_relation=features["condition_relation"], condition_text=features["condition_text"],
-    )
 
 
 def _confidence_level(score: float) -> str:

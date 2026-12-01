@@ -8,25 +8,25 @@ SEED_SELECTION,Seed Selection,CROP_ESTABLISHMENT,select|choose,seed,,seed select
 SEED_TREATMENT,Seed Treatment,CROP_ESTABLISHMENT,treat|coat|protect,seed|seeds,pesticide|fungicide|biological treatment,seed treatment,seed|pesticide
 SEED_SOWING,Seed Sowing,CROP_ESTABLISHMENT,sow|plant|seed,seed|seeds|field|soil,,seed sowing|sow seeds|plant seeds,seed|planting
 TRANSPLANTING,Transplanting,CROP_ESTABLISHMENT,transplant|move|plant,seedling|seedlings|plant|field|bed,seedling transplant,transplant seedlings|transplanting,TRANSPLANTING|planting|crops
-NURSERY_MANAGEMENT,Nursery Management,CROP_ESTABLISHMENT,grow|water|care|manage,nursery,,nursery management,NURSERY_MANAGEMENT|PLANTING|WATER
+NURSERY_MANAGEMENT,Nursery Management,CROP_ESTABLISHMENT,grow|water|care|manage|raise,nursery|seedling|seedlings,,nursery management,NURSERY_MANAGEMENT|PLANTING|WATER
 IRRIGATION,Irrigation,CROP_WATER_MANAGEMENT,irrigate|water|apply|supply,crop|crops|field|soil|plant|plants,drip irrigation|sprinkler irrigation|flood irrigation,irrigation|watering|water application,irrigation|water
 FERTILIZATION,Fertilization,CROP_NUTRIENT_MANAGEMENT,fertilize|fertilise|manure|apply,crop|crops|soil|plant|plants,fertilizer|fertiliser|manure|compost,fertilization|fertilizer application,fertilizer|compost
 MANURING,Manuring,SOIL_MANAGEMENT,apply|manure|spread,manuring,,manuring,MANURING|COMPOST|SOIL
 WEEDING,Weeding,CROP_PROTECTION,weed|remove|control,weed|weeds|field|crop,,weeding,WEEDING|WEED|CROPS
 MULCHING,Mulching,SOIL_MANAGEMENT,mulch|apply|spread,soil|field|crop|plant,mulch|straw|plastic mulch,mulching|mulch application,mulching|soil
 PEST_CONTROL,Pest Control,CROP_PROTECTION,control|manage|spray|treat|protect,crop|crops|plant|plants,pesticide|insecticide|biological control,pest control|pest management,pesticide|insect
-DISEASE_MANAGEMENT,Disease Management,CROP_PROTECTION,manage|maintain|control,disease,,disease management,DISEASE_MANAGEMENT|CROPS|PESTICIDE
+DISEASE_MANAGEMENT,Disease Management,CROP_PROTECTION,manage|maintain|control|treat,disease|crop|plant,,disease management,DISEASE_MANAGEMENT|CROPS|PESTICIDE
 CROP_MONITORING,Crop Monitoring,CROP_MANAGEMENT,monitor|observe|check,crop|plant|field,,crop monitoring,CROP_MONITORING|CROPS|WEATHER
 PRUNING,Pruning,CROP_MANAGEMENT,prune|cut,pruning,,pruning,PRUNING|PLANTING
-CROP_ROTATION,Crop Rotation,CROP_PLANNING,rotate|alternate,crop|rotation,,crop rotation,CROP_ROTATION|CROPS
+CROP_ROTATION,Crop Rotation,CROP_PLANNING,rotate|alternate|practice,crop|rotation,,crop rotation,CROP_ROTATION|CROPS
 HARVESTING,Harvesting,POST_HARVEST_MANAGEMENT,harvest|reap|collect,crop|crops|grain|produce|fruit|fruits|vegetable|vegetables,manual|mechanical,harvesting|crop harvesting,harvesting|crops
 THRESHING,Threshing,POST_HARVEST_MANAGEMENT,thresh|separate,grain|seed|crop,,threshing,THRESHING|HARVESTER
 DRYING,Drying,POST_HARVEST_MANAGEMENT,dry|reduce,sunlight|crops,,drying,DRYING|SUNLIGHT|CROPS
 STORAGE,Storage,POST_HARVEST_MANAGEMENT,store|keep,crops,,storage,STORAGE|CROPS
 TRANSPORTATION,Transportation,HARVEST_POST_HARVEST,transport|move,tractor|crops,,transportation,TRANSPORTATION|TRACTOR|CROPS
 PACKAGING,Packaging,POST_HARVEST_MANAGEMENT,pack|package,crops,,packaging,PACKAGING|CROPS
-DAIRY_FARMING,Dairy Farming,LIVESTOCK_MANAGEMENT,grow|farm,dairy,,dairy farming,DAIRY_FARMING|COW|DAIRY
-POULTRY_FARMING,Poultry Farming,LIVESTOCK_MANAGEMENT,grow|farm,poultry,,poultry farming,POULTRY_FARMING|CHICKEN
+DAIRY_FARMING,Dairy Farming,LIVESTOCK_MANAGEMENT,grow|farm|raise|rear,dairy|cow|cattle|milk,,dairy farming,DAIRY_FARMING|COW|DAIRY
+POULTRY_FARMING,Poultry Farming,LIVESTOCK_MANAGEMENT,grow|farm|raise|rear,poultry|chicken|hen|egg,,poultry farming,POULTRY_FARMING|CHICKEN
 GOAT_REARING,Goat Rearing,LIVESTOCK_MANAGEMENT,rear|raise,goat,,goat rearing,GOAT_REARING|GOAT
 CATTLE_MANAGEMENT,Cattle Management,LIVESTOCK_MANAGEMENT,manage|maintain|control,cattle,,cattle management,CATTLE_MANAGEMENT|CATTLE
 SOIL_TESTING,Soil Testing,SOIL_MANAGEMENT,test|measure,soil,,soil testing,SOIL_TESTING|SOIL|FERTILIZER
@@ -45,7 +45,7 @@ INTEGRATED_PEST_MANAGEMENT,Integrated Pest Management,PEST_CONTROL,manage|monito
 BIOLOGICAL_PEST_CONTROL,Biological Pest Control,PEST_CONTROL,control|manage,pest,biological,biological pest control,BIOLOGICAL_PEST_CONTROL|INSECT|CROPS
 TRAP_CROPPING,Trap Cropping,PEST_CONTROL,plant|attract|trap,trap,,trap cropping,TRAP_CROPPING|CROPS|INSECT
 FIELD_SANITATION,Field Sanitation,CROP_PROTECTION,remove|clean|clear,crop residue|infected plant|weed|weeds|field,,field sanitation,FIELD_SANITATION|WEED|CROPS
-PEST_SCOUTING,Pest Scouting,CROP_PROTECTION,inspect|scout|check,pest,,pest scouting,PEST_SCOUTING|CROPS|INSECT
+PEST_SCOUTING,Pest Scouting,CROP_PROTECTION,inspect|scout|check,pest|crop|field|plant,,pest scouting,PEST_SCOUTING|CROPS|INSECT
 DISEASE_SCOUTING,Disease Scouting,DISEASE_MANAGEMENT,inspect|scout|check,disease,,disease scouting,DISEASE_SCOUTING|CROPS|PESTICIDE
 GAP_FILLING,Gap Filling,CROP_ESTABLISHMENT,fill|replace,gap|filling,,gap filling,GAP_FILLING|PLANTING|CROPS
 THINNING,Thinning,CROP_ESTABLISHMENT,thin|remove,planting|crops,,thinning,THINNING|PLANTING|CROPS

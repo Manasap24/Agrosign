@@ -132,6 +132,8 @@ def normalize_word(word: str) -> str:
         return word[:-2]
     if len(word) > 4 and word.endswith("s"):
         return word[:-1]
+    if len(word) == 4 and word.endswith("s") and not word.endswith(("ss", "us", "is", "as")):
+        return word[:-1]
     return word
 
 

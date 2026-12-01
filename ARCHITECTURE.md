@@ -40,25 +40,27 @@ The general lexical alias `not` is not treated as a dedicated polarity modifier.
 
 ## Evaluation
 
-The reproducible harness is `scripts/evaluate_benchmark.py`. It evaluates the original 16-case benchmark and a 33-case manually reviewed extension. Process IDs are compared as multisets per case. The status metric checks the first event only. Video coverage counts the emitted ideal concepts with `video_available: True`.
+The reproducible harness is `scripts/evaluate_benchmark.py`. It evaluates the original 16-case benchmark and a 39-case manually reviewed extension. Process IDs are compared as multisets per case. The status metric checks the first event only. Video coverage counts the emitted ideal concepts with `video_available: True`.
 
-On these 49 cases, the current configuration recorded **100.0% precision, 100.0% recall, and 100.0% F1** (52 process events), with **100.0% status accuracy** (42/42 labeled cases). The video catalogue covered **29/69 ideal concept occurrences (42.0%)**.
+On these 55 cases, the current configuration recorded **100.0% precision, 100.0% recall, and 100.0% F1** (58 process events), with **100.0% status accuracy** (48/48 labeled cases). The video catalogue covered **30/75 ideal concept occurrences (40.0%)**.
 
 | Run | Precision | Recall | F1 |
 |---|---:|---:|---:|
 | Full pipeline | 100.0% | 100.0% | 100.0% |
 | BART disabled | 100.0% | 100.0% | 100.0% |
-| Semantic weight zero, redistributed | 94.2% | 94.2% | 94.2% |
+| Semantic weight zero, redistributed | 94.8% | 94.8% | 94.8% |
 
-BART did not change measured process accuracy on this benchmark. Removing the semantic weight reduced F1 by 5.8 percentage points. A bounded search over nearby weights and thresholds found no candidate above the current 100% F1, so the original weights and thresholds were retained. Per-process results, mismatch output, and the before/after calibration table are in `dataset/eval_report.md`.
+BART did not change measured process accuracy on this benchmark. Removing the semantic weight reduced F1 by about 5 percentage points. A bounded search over nearby weights and thresholds found no candidate above the current 100% F1, so the original weights and thresholds were retained. Per-process results, mismatch output, and the before/after calibration table are in `dataset/eval_report.md`.
 
 These are results on a small benchmark whose candidates were manually checked against current detector output. They are diagnostic results, not a held-out generalization estimate. The known issues file records candidate process families that were not included as correct benchmark labels because the detector missed or misclassified them.
+
+A follow-up pass moved six of the original sixteen known-issue cases (pest scouting, disease management, crop rotation, dairy farming, poultry farming, nursery management) into the verified benchmark after finding and fixing their actual causes: narrow `object_concepts` in `agro_process_metadata.csv` (the curated object list did not include the nouns a natural sentence would actually use, e.g. PEST_SCOUTING only listed "pest", not "crop"/"field"), missing action lemmas for verbs the detector could already recognize (e.g. "raise"/"rear" were valid action words globally but not listed under DAIRY_FARMING/POULTRY_FARMING/NURSERY_MANAGEMENT), and a lemmatizer bug in `process_detector.normalize_word` where the plural-stripping rule required a word longer than 4 characters, so exactly-4-letter plurals such as "cows" never normalized to "cow" and silently failed every object match. Ten known issues remain open; see below.
 
 ## Scope and limitations
 
 - The dataset is frozen for this submission. The current workspace contains 125 video files, 196 process catalogue rows, 196 process metadata rows, and 120 lexical term rows. The catalogue is larger than the directly available clip set, so concept coverage is incomplete.
-- The benchmark covers 49 cases and is not a large held-out corpus. The 100% result should not be presented as expected performance on unseen sentences.
-- Candidate gaps such as composting, drainage management, pruning, drying, packaging, transportation, crop rotation, several livestock activities, and nursery management are listed in `dataset/process_recognition_known_issues.csv`. Changes needing new scoring or broad clause logic were left out of the one-day scope.
+- The benchmark covers 55 cases and is not a large held-out corpus. The 100% result should not be presented as expected performance on unseen sentences.
+- Ten known issues remain in `dataset/process_recognition_known_issues.csv`: composting, rainwater-harvesting wording variants, drainage management, pruning, drying, grain storage wording, packaging, and transportation are all cases where the detector either finds no event for a clearly agricultural action, or where a post-harvest sub-process (drying/storage/transportation) loses to the broader HARVESTING process because none of those sub-processes has an exclusivity gate the way IRRIGATION/FERTILIZATION variants do. One case (cattle management via "ensured regular veterinary check-ups") was deliberately left unfixed: the only available fix was adding a generic verb like "ensure" to the global action vocabulary, which was judged too likely to cause false positives elsewhere. Fixing the post-harvest disambiguation properly needs the same parent/child exclusivity gating IRRIGATION and FERTILIZATION already have, extended to the HARVESTING family — left as scoped future work rather than a rushed scoring change.
 - Concatenated clips have no coarticulation. Pose-landmark blending or a 3D avatar would be future work.
 - ISL ordering is a rule-based SOV/topic-comment approximation. It does not model non-manual markers such as facial expression or head tilt, or classifiers. The output is clip concatenation rather than avatar synthesis.
-- The scoring settings were checked against this manually reviewed 49-case benchmark. That sample size is too small to establish general optimality.
+- The scoring settings were checked against this manually reviewed 55-case benchmark. That sample size is too small to establish general optimality.

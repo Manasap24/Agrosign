@@ -32,3 +32,9 @@ E30,ambiguous verb distractor,The farmer drinks water.,,unknown,
 E31,non-agricultural action distractor,The worker repairs a bicycle.,,unknown,
 E32,general statement distractor,Soil fertility affects crop yield.,,unknown,
 E33,non-instruction distractor,The farmer says water is important for crops.,,unknown,
+E34,pest management,The farmer scouts the crop for pests.,PEST_SCOUTING,asserted,PEST_SCOUTING
+E35,disease management,The farmer treats the crop for disease.,DISEASE_MANAGEMENT,asserted,DISEASE_MANAGEMENT
+E36,crop planning,The farmer practiced crop rotation.,CROP_ROTATION,asserted,CROP_ROTATION
+E37,livestock,The farmer raised cows for milk production.,DAIRY_FARMING,asserted,DAIRY_FARMING
+E38,livestock,The farmer reared chickens for egg production.,POULTRY_FARMING,asserted,POULTRY_FARMING
+E39,crop establishment,The farmer raises seedlings in a nursery.,NURSERY_MANAGEMENT,asserted,NURSERY_MANAGEMENT

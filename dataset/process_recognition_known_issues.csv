@@ -8,10 +8,4 @@ K06,post-harvest drying,The harvested grains were dried under sunlight.,DRYING,,
 K07,storage,The farmer stores the harvested grain.,GRAIN_STORAGE,HARVESTING,Storage wording was assigned to harvesting; the alternate "stores grain after drying" is verified in the benchmark.
 K08,packaging,The harvested produce was packed before transportation.,PACKAGING,,No event detected for a clear packaging action.
 K09,transportation,The farmer transports the harvested grain to market.,TRANSPORTATION,HARVESTING,The transportation action was assigned to harvesting.
-K10,pest scouting,The farmer scouts the crop for pests.,PEST_SCOUTING,,No event detected for an explicit scouting action.
-K11,disease management,The farmer treats the crop for disease.,DISEASE_MANAGEMENT,,No event detected for an explicit disease treatment action.
-K12,crop rotation,The farmer practiced crop rotation.,CROP_ROTATION,,No event detected for an explicit crop rotation action.
-K13,dairy farming,The farmer raised cows for milk production.,DAIRY_FARMING,,No event detected for a clear dairy farming action.
-K14,poultry farming,The farmer reared chickens for egg production.,POULTRY_FARMING,,No event detected for a clear poultry farming action.
-K15,cattle management,The farmer ensured regular veterinary check-ups.,CATTLE_MANAGEMENT,,No event detected for a clear cattle management action.
-K16,nursery management,The farmer raises seedlings in a nursery.,NURSERY_MANAGEMENT,,No event detected for a clear nursery management action.
+K15,cattle management,The farmer ensured regular veterinary check-ups.,CATTLE_MANAGEMENT,,"No agricultural domain verb was found in this clause (""ensure"" is not a curated action lemma); adding a generic verb like ""ensure"" to the global action vocabulary was judged too broad and risked false positives elsewhere."

@@ -1,20 +1,23 @@
 # Process Recognition Evaluation
 
-Generated from 49 cases in `process_recognition_benchmark.csv` and `process_recognition_benchmark_extended.csv`.
+Generated from 55 cases in `process_recognition_benchmark.csv` and `process_recognition_benchmark_extended.csv`.
 
 ## Overall process recognition
 
 | Run | Precision | Recall | F1 | True positives | False positives | False negatives |
 |---|---:|---:|---:|---:|---:|---:|
-| Full pipeline | 100.0% | 100.0% | 100.0% | 52 | 0 | 0 |
-| BART disabled | 100.0% | 100.0% | 100.0% | 52 | 0 | 0 |
-| Semantic weight zero | 94.2% | 94.2% | 94.2% | 49 | 3 | 3 |
+| Full pipeline | 100.0% | 100.0% | 100.0% | 58 | 0 | 0 |
+| BART disabled | 100.0% | 100.0% | 100.0% | 58 | 0 | 0 |
+| Semantic weight zero | 94.8% | 94.8% | 94.8% | 55 | 3 | 3 |
 
 ## Full pipeline by process ID
 
 | Process ID | Precision | Recall | F1 |
 |---|---:|---:|---:|
 | BED_PREPARATION | 100.0% | 100.0% | 100.0% |
+| CROP_ROTATION | 100.0% | 100.0% | 100.0% |
+| DAIRY_FARMING | 100.0% | 100.0% | 100.0% |
+| DISEASE_MANAGEMENT | 100.0% | 100.0% | 100.0% |
 | FERTILIZATION | 100.0% | 100.0% | 100.0% |
 | FIELD_INSPECTION | 100.0% | 100.0% | 100.0% |
 | FIELD_SELECTION | 100.0% | 100.0% | 100.0% |
@@ -25,6 +28,9 @@ Generated from 49 cases in `process_recognition_benchmark.csv` and `process_reco
 | LAND_CLEARING | 100.0% | 100.0% | 100.0% |
 | MANURING | 100.0% | 100.0% | 100.0% |
 | MULCHING | 100.0% | 100.0% | 100.0% |
+| NURSERY_MANAGEMENT | 100.0% | 100.0% | 100.0% |
+| PEST_SCOUTING | 100.0% | 100.0% | 100.0% |
+| POULTRY_FARMING | 100.0% | 100.0% | 100.0% |
 | RAINWATER_HARVESTING | 100.0% | 100.0% | 100.0% |
 | SEED_SOWING | 100.0% | 100.0% | 100.0% |
 | SOIL_AMENDMENT | 100.0% | 100.0% | 100.0% |
@@ -63,8 +69,8 @@ The current configuration was retained: no bounded candidate improved F1.
 
 ## Status and video coverage
 
-- Status accuracy on labeled event cases (first event only): 42/42 (100.0%).
-- Ideal sign concepts with an available video: 29/69 (42.0%).
+- Status accuracy on labeled event cases (first event only): 48/48 (100.0%).
+- Ideal sign concepts with an available video: 30/75 (40.0%).
 
 ## Full pipeline mismatches
 

@@ -572,5 +572,28 @@ class BackendPipelineTests(unittest.TestCase):
         self.assertTrue({"/translate", "/translate-text", "/speech-to-text", "/live-hindi", "/live-kannada", "/live-english"}.issubset(route_paths))
 
 
+    def test_four_letter_plural_nouns_normalize_to_singular(self):
+        from process_detector import normalize_word
+        self.assertEqual(normalize_word("cows"), "cow")
+        self.assertEqual(normalize_word("pigs"), "pig")
+        # Short non-plural words ending in "s" are preserved.
+        self.assertEqual(normalize_word("bias"), "bias")
+        self.assertEqual(normalize_word("bus"), "bus")
+
+    def test_livestock_and_crop_planning_processes_are_recognized(self):
+        cases = {
+            "The farmer scouts the crop for pests.": "PEST_SCOUTING",
+            "The farmer treats the crop for disease.": "DISEASE_MANAGEMENT",
+            "The farmer practiced crop rotation.": "CROP_ROTATION",
+            "The farmer raised cows for milk production.": "DAIRY_FARMING",
+            "The farmer reared chickens for egg production.": "POULTRY_FARMING",
+            "The farmer raises seedlings in a nursery.": "NURSERY_MANAGEMENT",
+        }
+        for text, process_id in cases.items():
+            with self.subTest(text=text):
+                events = detect_process(text)["events"]
+                self.assertEqual([event["process_id"] for event in events], [process_id])
+
+
 if __name__ == "__main__":
     unittest.main()

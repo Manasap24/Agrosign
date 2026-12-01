@@ -1,23 +1,25 @@
 # Process Recognition Evaluation
 
-Generated from 55 cases in `process_recognition_benchmark.csv` and `process_recognition_benchmark_extended.csv`.
+Generated from 61 cases in `process_recognition_benchmark.csv` and `process_recognition_benchmark_extended.csv`.
 
 ## Overall process recognition
 
 | Run | Precision | Recall | F1 | True positives | False positives | False negatives |
 |---|---:|---:|---:|---:|---:|---:|
-| Full pipeline | 100.0% | 100.0% | 100.0% | 58 | 0 | 0 |
-| BART disabled | 100.0% | 100.0% | 100.0% | 58 | 0 | 0 |
-| Semantic weight zero | 94.8% | 94.8% | 94.8% | 55 | 3 | 3 |
+| Full pipeline | 100.0% | 100.0% | 100.0% | 64 | 0 | 0 |
+| BART disabled | 100.0% | 100.0% | 100.0% | 64 | 0 | 0 |
+| Semantic weight zero | 95.3% | 95.3% | 95.3% | 61 | 3 | 3 |
 
 ## Full pipeline by process ID
 
 | Process ID | Precision | Recall | F1 |
 |---|---:|---:|---:|
 | BED_PREPARATION | 100.0% | 100.0% | 100.0% |
+| COMPOSTING | 100.0% | 100.0% | 100.0% |
 | CROP_ROTATION | 100.0% | 100.0% | 100.0% |
 | DAIRY_FARMING | 100.0% | 100.0% | 100.0% |
 | DISEASE_MANAGEMENT | 100.0% | 100.0% | 100.0% |
+| DRAINAGE_MANAGEMENT | 100.0% | 100.0% | 100.0% |
 | FERTILIZATION | 100.0% | 100.0% | 100.0% |
 | FIELD_INSPECTION | 100.0% | 100.0% | 100.0% |
 | FIELD_SELECTION | 100.0% | 100.0% | 100.0% |
@@ -31,6 +33,7 @@ Generated from 55 cases in `process_recognition_benchmark.csv` and `process_reco
 | NURSERY_MANAGEMENT | 100.0% | 100.0% | 100.0% |
 | PEST_SCOUTING | 100.0% | 100.0% | 100.0% |
 | POULTRY_FARMING | 100.0% | 100.0% | 100.0% |
+| PRUNING | 100.0% | 100.0% | 100.0% |
 | RAINWATER_HARVESTING | 100.0% | 100.0% | 100.0% |
 | SEED_SOWING | 100.0% | 100.0% | 100.0% |
 | SOIL_AMENDMENT | 100.0% | 100.0% | 100.0% |
@@ -40,6 +43,7 @@ Generated from 55 cases in `process_recognition_benchmark.csv` and `process_reco
 | SOIL_TESTING | 100.0% | 100.0% | 100.0% |
 | THRESHING | 100.0% | 100.0% | 100.0% |
 | TRANSPLANTING | 100.0% | 100.0% | 100.0% |
+| TRANSPORTATION | 100.0% | 100.0% | 100.0% |
 | WEEDING | 100.0% | 100.0% | 100.0% |
 
 ## Bounded recalibration
@@ -69,8 +73,8 @@ The current configuration was retained: no bounded candidate improved F1.
 
 ## Status and video coverage
 
-- Status accuracy on labeled event cases (first event only): 48/48 (100.0%).
-- Ideal sign concepts with an available video: 30/75 (40.0%).
+- Status accuracy on labeled event cases (first event only): 54/54 (100.0%).
+- Ideal sign concepts with an available video: 32/81 (39.5%).
 
 ## Full pipeline mismatches
 

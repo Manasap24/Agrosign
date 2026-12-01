@@ -38,3 +38,9 @@ E36,crop planning,The farmer practiced crop rotation.,CROP_ROTATION,asserted,CRO
 E37,livestock,The farmer raised cows for milk production.,DAIRY_FARMING,asserted,DAIRY_FARMING
 E38,livestock,The farmer reared chickens for egg production.,POULTRY_FARMING,asserted,POULTRY_FARMING
 E39,crop establishment,The farmer raises seedlings in a nursery.,NURSERY_MANAGEMENT,asserted,NURSERY_MANAGEMENT
+E40,soil management,The farmer prepared compost from farm waste.,COMPOSTING,asserted,COMPOSTING
+E41,water management,The farmer harvests rainwater for the farm.,RAINWATER_HARVESTING,asserted,RAINWATER_HARVESTING
+E42,water management,The farmer improved drainage after heavy rain.,DRAINAGE_MANAGEMENT,asserted,DRAINAGE_MANAGEMENT
+E43,crop management,The farmer pruned the plants for better growth.,PRUNING,asserted,PRUNING
+E44,post-harvest storage,The farmer stores the harvested grain.,GRAIN_STORAGE,asserted,GRAIN_STORAGE
+E45,post-harvest transport,The farmer transports the harvested grain to market.,TRANSPORTATION,asserted,TRANSPORTATION

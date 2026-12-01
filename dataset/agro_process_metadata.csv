@@ -17,26 +17,26 @@ MULCHING,Mulching,SOIL_MANAGEMENT,mulch|apply|spread,soil|field|crop|plant,mulch
 PEST_CONTROL,Pest Control,CROP_PROTECTION,control|manage|spray|treat|protect,crop|crops|plant|plants,pesticide|insecticide|biological control,pest control|pest management,pesticide|insect
 DISEASE_MANAGEMENT,Disease Management,CROP_PROTECTION,manage|maintain|control|treat,disease|crop|plant,,disease management,DISEASE_MANAGEMENT|CROPS|PESTICIDE
 CROP_MONITORING,Crop Monitoring,CROP_MANAGEMENT,monitor|observe|check,crop|plant|field,,crop monitoring,CROP_MONITORING|CROPS|WEATHER
-PRUNING,Pruning,CROP_MANAGEMENT,prune|cut,pruning,,pruning,PRUNING|PLANTING
+PRUNING,Pruning,CROP_MANAGEMENT,prune|cut,plant|tree|branch|shrub|crop,,pruning,PRUNING|PLANTING
 CROP_ROTATION,Crop Rotation,CROP_PLANNING,rotate|alternate|practice,crop|rotation,,crop rotation,CROP_ROTATION|CROPS
 HARVESTING,Harvesting,POST_HARVEST_MANAGEMENT,harvest|reap|collect,crop|crops|grain|produce|fruit|fruits|vegetable|vegetables,manual|mechanical,harvesting|crop harvesting,harvesting|crops
 THRESHING,Threshing,POST_HARVEST_MANAGEMENT,thresh|separate,grain|seed|crop,,threshing,THRESHING|HARVESTER
-DRYING,Drying,POST_HARVEST_MANAGEMENT,dry|reduce,sunlight|crops,,drying,DRYING|SUNLIGHT|CROPS
+DRYING,Drying,POST_HARVEST_MANAGEMENT,dry|reduce,sunlight|crop|crops|grain|seed|produce,,drying,DRYING|SUNLIGHT|CROPS
 STORAGE,Storage,POST_HARVEST_MANAGEMENT,store|keep,crops,,storage,STORAGE|CROPS
-TRANSPORTATION,Transportation,HARVEST_POST_HARVEST,transport|move,tractor|crops,,transportation,TRANSPORTATION|TRACTOR|CROPS
-PACKAGING,Packaging,POST_HARVEST_MANAGEMENT,pack|package,crops,,packaging,PACKAGING|CROPS
+TRANSPORTATION,Transportation,HARVEST_POST_HARVEST,transport|move,tractor|crops|grain|produce,,transportation,TRANSPORTATION|TRACTOR|CROPS
+PACKAGING,Packaging,POST_HARVEST_MANAGEMENT,pack|package,crops|produce|grain|fruit|vegetable,,packaging,PACKAGING|CROPS
 DAIRY_FARMING,Dairy Farming,LIVESTOCK_MANAGEMENT,grow|farm|raise|rear,dairy|cow|cattle|milk,,dairy farming,DAIRY_FARMING|COW|DAIRY
 POULTRY_FARMING,Poultry Farming,LIVESTOCK_MANAGEMENT,grow|farm|raise|rear,poultry|chicken|hen|egg,,poultry farming,POULTRY_FARMING|CHICKEN
 GOAT_REARING,Goat Rearing,LIVESTOCK_MANAGEMENT,rear|raise,goat,,goat rearing,GOAT_REARING|GOAT
 CATTLE_MANAGEMENT,Cattle Management,LIVESTOCK_MANAGEMENT,manage|maintain|control,cattle,,cattle management,CATTLE_MANAGEMENT|CATTLE
 SOIL_TESTING,Soil Testing,SOIL_MANAGEMENT,test|measure,soil,,soil testing,SOIL_TESTING|SOIL|FERTILIZER
 SOIL_AMENDMENT,Soil Amendment,SOIL_MANAGEMENT,add|apply|incorporate|mix|spread,soil|field|land|bed|beds,compost|manure|organic matter|soil amendment,soil amendment|compost application|apply compost|add compost|incorporate compost,SOIL_AMENDMENT|soil|compost
-COMPOSTING,Composting,SOIL_MANAGEMENT,compost|decompose,composting,,composting,COMPOSTING|COMPOST|SOIL
+COMPOSTING,Composting,SOIL_MANAGEMENT,compost|decompose|prepare,compost|waste|manure|residue,,composting,COMPOSTING|COMPOST|SOIL
 GREEN_MANURING,Green Manuring,SOIL_MANAGEMENT,grow|incorporate,green|manuring,,green manuring,GREEN_MANURING|CROPS|SOIL
-RAINWATER_HARVESTING,Rainwater Harvesting,CROP_WATER_MANAGEMENT,collect|store,rainwater,,rainwater harvesting,RAINWATER_HARVESTING|RAINFALL|WATER|POND
+RAINWATER_HARVESTING,Rainwater Harvesting,CROP_WATER_MANAGEMENT,collect|store|harvest,rainwater,,rainwater harvesting,RAINWATER_HARVESTING|RAINFALL|WATER|POND
 DRIP_IRRIGATION,Drip Irrigation,IRRIGATION,irrigate|water|apply water|supply water,crop|crops|field|soil,drip irrigation|drip system,drip irrigation|micro irrigation,drip_irrigation|water
 SPRINKLER_IRRIGATION,Sprinkler Irrigation,IRRIGATION,irrigate|water|spray|sprinkle,crop|crops|field,sprinkler|sprinkler system,sprinkler irrigation,sprinkler|irrigation|water
-DRAINAGE_MANAGEMENT,Drainage Management,WATER_MANAGEMENT,manage|maintain|control,drainage,,drainage management,DRAINAGE_MANAGEMENT|WATER|SOIL|FLOOD
+DRAINAGE_MANAGEMENT,Drainage Management,WATER_MANAGEMENT,manage|maintain|control|improve,drainage|field|soil|water,,drainage management,DRAINAGE_MANAGEMENT|WATER|SOIL|FLOOD
 FERTIGATION,Fertigation,CROP_MANAGEMENT,irrigate|apply|supply,fertigation,,fertigation,FERTIGATION|FERTILIZER|IRRIGATION|WATER
 NUTRIENT_MANAGEMENT,Nutrient Management,SOIL_MANAGEMENT,manage|maintain|control,nutrient,,nutrient management,NUTRIENT_MANAGEMENT|FERTILIZER|COMPOST|SOIL
 INTERCROPPING,Intercropping,FARM_PLANNING,intercrop|grow|plant,intercropping,,intercropping,INTERCROPPING|CROPS|PLANTING

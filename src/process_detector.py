@@ -95,6 +95,21 @@ ACTION_WORDS = {
     "rotate", "rotates", "rotated", "pollinate", "pollinates", "pollinated",
     "shade", "shades", "shaded", "warn", "warns", "warned", "record", "records", "recorded",
     "carry", "carries", "carried", "feed", "feeds", "fed", "care", "cares", "cared",
+    # Post-harvest and soil-management verbs referenced by the process
+    # catalogue's own action_lemmas but previously absent from this global
+    # domain-verb vocabulary, so their clauses never produced a candidate
+    # action at all (see ARCHITECTURE.md known-issues follow-up).
+    # NOTE: bare "dry"/"dries"/"dried"/"drying" were deliberately left out.
+    # "dry" is also a common predicate adjective ("the soil is dry"), and
+    # adding it here made the comma clause-splitter misread conditionals
+    # like "If the soil is dry, irrigate the field." as two coordinated
+    # actions. Recognizing DRYING needs a POS-aware fix, not a global
+    # vocabulary addition; left as a known issue (see known-issues CSV).
+    "compost", "composts", "composted", "composting",
+    "pack", "packs", "packed", "packing",
+    "store", "stores", "stored", "storing",
+    "transport", "transports", "transported", "transporting",
+    "improve", "improves", "improved", "improving",
 }
 IRREGULAR = {
     "waters": "water", "watered": "water", "watering": "water",
@@ -431,6 +446,12 @@ def _event_features(clause: str) -> dict:
                            and normalize_word(first_lexical.text.lower()) in ACTION_WORDS
                            and first_lexical.pos_ in {"VERB", "NOUN", "ADJ"}
                            and not first_is_copular_predicate
+                           # A leading token the parser tags VERB is only the
+                           # clause's own predicate when it is the dependency
+                           # root. Otherwise (e.g. "harvested" as an amod on a
+                           # later noun in "The harvested grain was dried...")
+                           # it is a modifier, not the instruction's action.
+                           and (first_lexical.pos_ != "VERB" or first_lexical.dep_ == "ROOT")
                            else None)
     action = leading_instruction or next((t for t in domain_verbs
                    if t.dep_ == "ROOT" and normalize_word(t.lemma_.lower()) != "use"), None)

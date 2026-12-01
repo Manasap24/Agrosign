@@ -63,6 +63,7 @@
       "HARVESTING",
       "IRRIGATION",
       "HARVESTING",
+      "GRAIN_STORAGE",
       "MULCHING",
       "HARVESTING",
       "SOIL_PREPARATION"
@@ -77,6 +78,7 @@
       "asserted",
       "hypothetical",
       "negated",
+      "asserted",
       "asserted",
       "asserted",
       "asserted",

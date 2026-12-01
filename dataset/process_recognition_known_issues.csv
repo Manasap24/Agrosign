@@ -1,11 +1,5 @@
 issue_id,category,text,expected_process_ids,observed_process_ids,triage_note
-K01,composting,The farmer prepared compost from farm waste.,COMPOSTING,,No event detected for a clear composting action.
-K02,rainwater harvesting,The farmer harvests rainwater for the farm.,RAINWATER_HARVESTING,,This wording was missed; the alternate "collected rainwater for the field" is verified in the benchmark.
-K03,drainage management,The farmer improved drainage after heavy rain.,DRAINAGE_MANAGEMENT,,No event detected for a clear drainage management action.
-K04,pruning,The farmer pruned the plants for better growth.,PRUNING,,No event detected for a clear pruning action.
-K05,post-harvest drying,The farmer dries the harvested grain.,DRYING,HARVESTING,The drying action was assigned to harvesting.
-K06,post-harvest drying,The harvested grains were dried under sunlight.,DRYING,,No event detected for a passive drying action.
-K07,storage,The farmer stores the harvested grain.,GRAIN_STORAGE,HARVESTING,Storage wording was assigned to harvesting; the alternate "stores grain after drying" is verified in the benchmark.
-K08,packaging,The harvested produce was packed before transportation.,PACKAGING,,No event detected for a clear packaging action.
-K09,transportation,The farmer transports the harvested grain to market.,TRANSPORTATION,HARVESTING,The transportation action was assigned to harvesting.
+K05,post-harvest drying,The farmer dries the harvested grain.,DRYING,HARVESTING,"Bare ""dry""/""dries""/""dried""/""drying"" were deliberately kept out of the global action vocabulary: ""dry"" is also a common predicate adjective (""the soil is dry""), and adding it broke fronted-conditional clause splitting for sentences like ""If the soil is dry, irrigate the field."" Recognizing DRYING needs a POS-aware check (only treat ""dry"" as an action when spaCy tags it VERB and it is the clause root), not a vocabulary addition. Left open rather than risk the conditional-clause regression."
+K06,post-harvest drying,The harvested grains were dried under sunlight.,DRYING,,Same root cause as K05, in a passive-voice construction.
+K08,packaging,The harvested produce was packed before transportation.,PACKAGING,PRODUCE_PACKAGING,"After adding ""pack""/""packs""/""packed""/""packing"" to the action vocabulary, this sentence is now detected as PRODUCE_PACKAGING instead of PACKAGING. Both are catalogued processes with overlapping action/object evidence; which one is ""more correct"" for this exact wording was not adjudicated, so this was not promoted to a verified benchmark case to avoid mislabeling against an arbitrary choice."
 K15,cattle management,The farmer ensured regular veterinary check-ups.,CATTLE_MANAGEMENT,,"No agricultural domain verb was found in this clause (""ensure"" is not a curated action lemma); adding a generic verb like ""ensure"" to the global action vocabulary was judged too broad and risked false positives elsewhere."

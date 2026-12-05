@@ -37,26 +37,26 @@ def _term_signs(text: str, events: list[dict]) -> tuple[list[dict], list[dict]]:
     """Match mapped lexical terms to signs without creating process events."""
     if any(str(event.get("polarity", "positive")).lower() == "negative" for event in events):
         return [], []
-    if not events and any(
-        token.pos_ == "VERB" and token.lemma_.lower() != "use"
-        for token in _nlp()(text)
-    ):
-        # An isolated mapped noun such as "tractor" is useful. A lexical hit
-        # inside an unsupported action sentence must not become a playlist.
+    if re.search(r"\b(?:not|never|cannot|can't|couldn't|wouldn't|shouldn't|don't|doesn't|didn't)\b", str(text).lower()):
         return [], []
     searchable = str(text).lower()
-    searchable = re.sub(r"\b(before|after)\b.*$", " ", searchable)
+    searchable = re.sub(r"\b(before|after)\b.*$", lambda match: " " * len(match.group()), searchable)
     for event in events:
         condition = str(event.get("condition_text", "")).strip().lower()
         if condition:
-            searchable = re.sub(r"(?<!\w)" + re.escape(condition) + r"(?!\w)", " ", searchable)
+            searchable = re.sub(
+                r"(?<!\w)" + re.escape(condition) + r"(?!\w)",
+                lambda match: " " * len(match.group()), searchable,
+            )
     raw_words = re.findall(r"[a-z]+", searchable)
+    word_spans = list(re.finditer(r"[a-z]+", searchable))
     words = [normalize_word(word) for word in raw_words]
     ideals, clips = [], []
     seen_paths = set()
     for entry in load_sign_term_entries():
         aliases = [entry["keyword"], *entry["synonyms"].split("|")]
         matched = False
+        match_index = -1
         for alias in aliases:
             alias_words = [normalize_word(word) for word in re.findall(r"[a-z]+", alias)]
             if not alias_words:
@@ -74,24 +74,14 @@ def _term_signs(text: str, events: list[dict]) -> tuple[list[dict], list[dict]]:
                 )
                 if raw_match or (normalized_match and not has_unmatched_gerund):
                     matched = True
+                    # Use character offsets so term positions can be sorted
+                    # with event evidence positions in the same sentence.
+                    match_index = word_spans[index].start()
                     break
             if matched:
                 break
         if not matched or entry["path"] in seen_paths:
             continue
-        if events:
-            # Process concepts already supply action and patient clips. Keep
-            # only the explicit actor as an independent lexical addition.
-            agent_text = " ".join(str(event.get("agent", "")) for event in events).lower()
-            agent_words = [normalize_word(word) for word in re.findall(r"[a-z]+", agent_text)]
-            agent_match = any(
-                (alias_words := [normalize_word(word) for word in re.findall(r"[a-z]+", alias)])
-                and any(agent_words[index:index + len(alias_words)] == alias_words
-                        for index in range(len(agent_words) - len(alias_words) + 1))
-                for alias in [entry["keyword"], *entry["synonyms"].split("|")]
-            )
-            if not agent_match:
-                continue
         seen_paths.add(entry["path"])
         ideals.append({
             "concept": entry["keyword"].replace("_", " ").title(),
@@ -110,6 +100,7 @@ def _term_signs(text: str, events: list[dict]) -> tuple[list[dict], list[dict]]:
             "fallback": False,
             "event_polarity": "unscoped",
             "event_status": "asserted",
+            "_match_index": match_index,
         })
     return ideals, clips
 
@@ -156,6 +147,7 @@ def translate_manual(text: str) -> dict:
         sentence_gloss = []
         sentence_ideal_terms = []
         sentence_term_clips = []
+        sentence_video_segments = []
         local_to_global = {}
         for process in detection["processes"]:
             event = dict(process["event"])
@@ -236,31 +228,63 @@ def translate_manual(text: str) -> dict:
             paragraph_context_signs.update(sign.lower() for sign in pre_context)
 
             action_key = gloss_resolver.resolve(str(event.get("action", "")), spot=True)
-            process_gloss = list(dict.fromkeys(str(sign).upper() for sign in process_keys))
-            event_gloss = list(pre_context)
-            if action_key and action_key.upper() not in event_gloss and action_key.upper() not in process_gloss:
-                event_gloss.append(action_key.upper())
-            event_gloss.extend(sign for sign in process_gloss if sign not in event_gloss)
+            # A detector may return a method as a process variant (for example,
+            # DRIP_IRRIGATION) alongside its parent action. Put that variant
+            # before the parent so the video sequence follows the gloss roles.
+            variant_id = str(event.get("process_variant_id", "")).strip().upper()
+            method_process_concepts = [
+                concept for concept in process_concepts
+                if str(concept).strip().upper() == variant_id
+            ] if variant_id else []
+            action_process_concepts = [
+                concept for concept in process_concepts
+                if str(concept).strip().upper() != variant_id
+            ] if variant_id else list(process_concepts)
+            ordered_process_concepts = method_process_concepts + action_process_concepts
+            ordered_process_keys = []
+            for concept in ordered_process_concepts:
+                record = concept_metadata.get(str(concept).upper())
+                if record:
+                    ordered_process_keys.extend(
+                        str(sign).lower() for sign in record["sign_concepts"]
+                    )
+            ordered_process_keys = list(dict.fromkeys(ordered_process_keys))
+            process_gloss = [str(sign).upper() for sign in ordered_process_keys]
+
+            method_signs = map_words(
+                str(event.get("method", "")).lower().split(), gloss_resolver, spot=True
+            )
+            method_context = [
+                str(sign).upper() for sign in method_signs
+                if sign not in ordered_process_keys
+                and str(sign).upper() not in pre_context
+            ]
+            action_context = ([action_key.upper()] if action_key
+                              and action_key not in ordered_process_keys else [])
+
             marker_gloss = {
                 "NEGATION": "NOT",
                 "CESSATION": "STOP",
                 "HYPOTHETICAL": "MAY",
             }
-            event_gloss.extend(marker_gloss.get(str(marker).upper(), str(marker).upper())
-                               for marker in markers)
-            event_gloss.extend(str(sign).upper() for sign in context["post"]
-                               if str(sign).upper() not in event_gloss)
+            negation_context = [marker_gloss.get(str(marker).upper(), str(marker).upper())
+                                for marker in markers]
+            question_context = [str(sign).upper() for sign in context["post"]]
+            event_gloss = list(dict.fromkeys(
+                pre_context + method_context + process_gloss + action_context
+                + negation_context + question_context
+            ))
 
-            ordered_concepts = list(pre_context)
-            if action_key and action_key not in [sign.lower() for sign in process_keys]:
-                ordered_concepts.append(action_key.upper())
-            ordered_concepts.extend(process_concepts)
-            ordered_concepts.extend(markers)
-            ordered_concepts.extend(str(sign).upper() for sign in context["post"])
+            ordered_concepts = list(dict.fromkeys(
+                pre_context + method_context + ordered_process_concepts
+                + action_context + markers + question_context
+            ))
             event["sign_concepts_detected"] = detected_concepts
             event["sign_concepts"] = ordered_concepts
-            video_concepts = list(process_concepts)
-            video_concepts.extend(markers)
+            # Resolve the same ordered gloss used above. This keeps lexical
+            # actor/object/method clips in their sentence positions instead of
+            # appending them after all process clips.
+            video_concepts = list(ordered_concepts)
             video_event = {**event, "sign_concepts": video_concepts}
             process_for_video = {
                 **process,
@@ -290,7 +314,8 @@ def translate_manual(text: str) -> dict:
                 "translation_diagnostics": video_result["translation_diagnostics"],
             })
             all_processes.append(event["process_name"])
-            sentence_videos.extend(video_result["video_sequence"])
+            evidence_start = sentence.lower().find(str(event.get("evidence", "")).lower())
+            sentence_video_segments.append((max(evidence_start, 0), video_result["video_sequence"]))
             sentence_gloss.extend(event_gloss)
             ideal_sign_sequence.extend(video_result["ideal_sign_sequence"])
             renderable_sign_sequence.extend(video_result["renderable_sign_sequence"])
@@ -307,13 +332,21 @@ def translate_manual(text: str) -> dict:
                     if normalize(sentence) not in {normalize(value) for value in previous}:
                         item["example_sentence"] = (item.get("example_sentence", "") + " | " + sentence).strip(" |")
 
-        term_ideals, term_clips = _term_signs(sentence, [item["event"] for item in sentence_events])
+        # Keep mapped vocabulary available even when process recognition has no
+        # confident match. Place any additional lexical clips at the position
+        # where their keyword occurs, while event clips stay grouped in their
+        # actor/object/action order.
+        term_ideals, term_clips = _term_signs(
+            sentence, [item["event"] for item in sentence_events]
+        )
         seen_paths = {clip["path"] for item in sentence_events
                       for clip in item["renderable_sign_sequence"]}
         for ideal, clip in zip(term_ideals, term_clips):
             if clip["path"] not in seen_paths:
                 sentence_ideal_terms.append(ideal)
+                match_index = clip.pop("_match_index", 0)
                 sentence_term_clips.append(clip)
+                sentence_video_segments.append((match_index, [clip["path"]]))
                 sentence_gloss.append(ideal["concept_id"])
                 seen_paths.add(clip["path"])
         if not sentence_events and not sentence_term_clips:
@@ -322,7 +355,11 @@ def translate_manual(text: str) -> dict:
                 "sentence": sentence,
                 "message": "No keyword or synonym in the agricultural sign mapping matched this input.",
             })
-        sentence_videos.extend(clip["path"] for clip in sentence_term_clips)
+        sentence_videos = []
+        for _, segment in sorted(sentence_video_segments, key=lambda item: item[0]):
+            for path in segment:
+                if path not in sentence_videos:
+                    sentence_videos.append(path)
         if not sentence_events:
             ideal_sign_sequence.extend(sentence_ideal_terms)
         renderable_sign_sequence.extend(sentence_term_clips)

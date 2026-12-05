@@ -34,9 +34,9 @@ BART is a gated verifier. Strong first-stage candidates bypass it; uncertain can
 
 The system records the concepts the sentence should express independently from the clips currently available. Missing concepts remain visible in the response and can be prioritized for later catalogue growth. Parent-concept fallbacks are reported explicitly.
 
-### Negative events fail safely
+### Negative events include the negation sign
 
-The general lexical alias `not` is not treated as a dedicated polarity modifier. If no approved polarity clip is available, the resolver withholds the process clips for a negative event and emits `UNREPRESENTED_NEGATION`. The lexical catalogue and video directory include a `not`-named term clip, but the backend does not use that alias as proof of an approved negation sign.
+The `NEGATION` modifier resolves through the `negation` catalogue row to `sign_videos/not.mp4`. The gloss and playlist place this clip after the action signs. If the negation clip is absent, the resolver withholds the positive process clips and emits `UNREPRESENTED_NEGATION` rather than showing an affirmative instruction.
 
 ## Evaluation
 

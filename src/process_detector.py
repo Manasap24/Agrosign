@@ -251,13 +251,33 @@ def _phrase_is_negated(text: str, phrase: str) -> bool:
     return False
 
 
+def _action_vocabulary() -> set[str]:
+    """Return known verb forms plus canonical actions from the process data."""
+    actions = {normalize_word(action) for action in ACTION_WORDS}
+    # The process catalogue is the authoritative source for domain action
+    # lemmas. Keeping it in sync here lets clause splitting and feature
+    # extraction recognize verbs such as ``cut`` without duplicating them in
+    # a second hand-maintained list.
+    try:
+        actions.update(
+            normalize_word(action)
+            for profile in _catalogue()["profiles"]
+            for action in profile["actions"]
+        )
+    except Exception:
+        LOGGER.debug("Could not load process actions; using built-in action words", exc_info=True)
+    return actions
+
+
+def _contains_action(text: str) -> bool:
+    vocabulary = _action_vocabulary()
+    return any(normalize_word(word) in vocabulary for word in re.findall(r"[a-z]+", text.lower()))
+
+
 def _has_agricultural_action_clause(text: str) -> bool:
     """Recognize a temporal tail only when it contains an action and object."""
-    words = [normalize_word(word) for word in re.findall(r"[a-z]+", text.lower())]
-    action_present = any(
-        word in ACTION_WORDS or (word.endswith("ing") and word[:-3] + "e" in ACTION_WORDS)
-        for word in words
-    )
+    action_present = _contains_action(text)
+    words = {normalize_word(word) for word in re.findall(r"[a-z]+", text.lower())}
     agricultural_objects = {"crop", "field", "soil", "plant", "seed", "farm", "land",
                             "seedling", "nursery", "fertilizer", "fertiliser", "compost",
                             "weed", "pest", "insect", "water", "produce", "fruit", "tractor"}
@@ -289,7 +309,8 @@ def _clause_spans(text: str) -> list[tuple[str, str]]:
     # Split only when the temporal tail itself contains an agricultural action
     # and object; phrases such as "before the rain" remain part of the main
     # clause and cannot become a spurious event.
-    action_names = "|".join(re.escape(action) for action in sorted(ACTION_WORDS, key=len, reverse=True))
+    action_words = _action_vocabulary()
+    action_names = "|".join(re.escape(action) for action in sorted(action_words, key=len, reverse=True))
     coordinated_after = re.match(
         rf"(?is)^(.+?)\s+\b(before|after)\b\s+(.+?)\s+\band\b\s+({action_names})\b(.*)$",
         clean,
@@ -321,7 +342,7 @@ def _clause_spans(text: str) -> list[tuple[str, str]]:
                 main_clauses[0] = (first_clause, first_relation or "after")
             return [*((clause, "after_reference") for clause, _ in subclauses), *main_clauses]
 
-    actions = sorted(ACTION_WORDS, key=len, reverse=True)
+    actions = sorted(action_words, key=len, reverse=True)
     action_lookahead = r"(?=" + "|".join(re.escape(a) for a in actions) + r"\b)"
     # Split explicit discourse sequencing and coordinated verb events, not every "and".
     pattern = re.compile(
@@ -338,7 +359,7 @@ def _clause_spans(text: str) -> list[tuple[str, str]]:
         comma_only = match.group(0).lstrip().startswith(",") and not re.match(r"(?i)^,?\s*and\b", match.group(0))
         # Conjunctions split only when followed by another supported action.
         first_word = re.match(r"[a-z]+", tail.lstrip(" ,"), flags=re.I)
-        action_led = bool(first_word and normalize_word(first_word.group(0)) in ACTION_WORDS)
+        action_led = bool(first_word and normalize_word(first_word.group(0)) in action_words)
         if not marker and not (re.match(action_lookahead, tail.lstrip(" ,"), flags=re.I) or action_led):
             continue
         # A bare comma marks a coordinated action only when there is already
@@ -346,7 +367,7 @@ def _clause_spans(text: str) -> list[tuple[str, str]]:
         # action. This avoids splitting ordinary lists and comma-led clauses
         # such as "if the soil is dry, irrigate the field".
         previous_text = clean[pos:match.start()]
-        previous_has_action = any(_phrase_present(previous_text, action) for action in actions)
+        previous_has_action = _contains_action(previous_text)
         if comma_only and not (previous_has_action and action_led):
             continue
         piece = clean[pos:match.start()].strip(" ,.")
@@ -384,7 +405,7 @@ def _clause_spans(text: str) -> list[tuple[str, str]]:
         starts_with_subject = bool(subject and re.match(
             r"(?i)^(?:(?:the|a|an)\s+)?" + re.escape(subject) + r"\b", piece
         ))
-        if subject and not starts_with_subject and any(_phrase_present(piece, a) for a in actions):
+        if subject and not starts_with_subject and _contains_action(piece):
             piece = f"{subject} {piece}"
         result.append((piece, relation))
     return result
@@ -431,7 +452,8 @@ def _event_features(clause: str) -> dict:
     lemmas = {normalize_word(t.lemma_.lower()) for t in tokens}
     words = {normalize_word(t.text.lower()) for t in tokens}
     verb_tokens = [t for t in tokens if t.pos_ == "VERB"]
-    domain_verbs = [t for t in verb_tokens if normalize_word(t.lemma_.lower()) in ACTION_WORDS]
+    action_words = _action_vocabulary()
+    domain_verbs = [t for t in verb_tokens if normalize_word(t.lemma_.lower()) in action_words]
     # Prefer a specific agricultural action over a generic "use" construction.
     first_lexical = next((t for t in tokens if t.pos_ not in {"DET", "PUNCT", "CCONJ"}), None)
     # In imperative instructions the parser can mistake an adjective/participle
@@ -443,7 +465,7 @@ def _event_features(clause: str) -> dict:
         "is", "are", "was", "were", "be", "been", "being"
     })
     leading_instruction = (first_lexical if first_lexical is not None
-                           and normalize_word(first_lexical.text.lower()) in ACTION_WORDS
+                           and normalize_word(first_lexical.text.lower()) in action_words
                            and first_lexical.pos_ in {"VERB", "NOUN", "ADJ"}
                            and not first_is_copular_predicate
                            # A leading token the parser tags VERB is only the
@@ -466,7 +488,7 @@ def _event_features(clause: str) -> dict:
         first = first_lexical
         following = tokens[tokens.index(first) + 1] if first in tokens and tokens.index(first) + 1 < len(tokens) else None
         copular_predicate = bool(following and following.lower_ in {"is", "are", "was", "were", "be", "been", "being"})
-        if (first is not None and normalize_word(first.text.lower()) in ACTION_WORDS
+        if (first is not None and normalize_word(first.text.lower()) in action_words
                 and not copular_predicate):
             action = first
     # spaCy dependency roles are preferred; noun chunks provide a useful fallback.

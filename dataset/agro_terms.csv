@@ -6,7 +6,7 @@ farming,cropping,sign_videos/farming.mp4
 crops,crop|plants,sign_videos/crops.mp4
 soil,earth|mud|ground,sign_videos/soil.mp4
 seed,seeds|kernel,sign_videos/seed.mp4
-planting,sowing|seeding|growing|grow,sign_videos/planting.mp4
+planting,sowing|seeding,sign_videos/planting.mp4
 plough,ploughing|plowing|tilling,sign_videos/plough.mp4
 harvesting,harvest|reaping,sign_videos/harvesting.mp4
 harvester,combineharvester|harvestingmachine,sign_videos/harvester.mp4
@@ -119,3 +119,32 @@ check,checks|checked|checking|inspect|inspects|inspected|monitor|monitors|monito
 move,moves|moved|moving,sign_videos/move.mp4
 clear,clears|cleared|clearing,sign_videos/clear.mp4
 fertilization,fertilize|fertilizing|apply fertilizer|manuring,sign_videos/fertilization.mp4
+air,atmosphere,sign_videos/air.mp4
+bag,sack|pouch,sign_videos/bag.mp4
+biogas,bio gas,sign_videos/biogas.mp4
+carbon_dioxide,co2|carbonic acid gas,sign_videos/carbon_Dioxide.mp4
+carrot,carrots,sign_videos/carrot.mp4
+coconut,coconuts,sign_videos/coconut.mp4
+flower,blossom|bloom,sign_videos/flower.mp4
+garden,gardens|garden plot|kitchen garden,sign_videos/garden.mp4
+mix,blend|stir,sign_videos/mix.mp4
+pick,pluck|pick up,sign_videos/pick.mp4
+radish,radishes,sign_videos/radish.mp4
+repair,fix|mend,sign_videos/repair.mp4
+transplanter,transplanting machine|transplanting tool,sign_videos/transplanter.mp4
+weed_control,weed management|weed removal,sign_videos/weed_Control.mp4
+amount,quantity|volume,sign_videos/amount.mp4
+banana,bananas,sign_videos/banana.mp4
+cabbage,cabbages,sign_videos/cabbage.mp4
+carbon,carbon element|elemental carbon,sign_videos/carbon.mp4
+chilli,chili|chillies|chilis,sign_videos/chilli.mp4
+delivery,dispatch|distribution,sign_videos/delivery.mp4
+filling,fill|top up,sign_videos/filling.mp4
+gardener,horticulturist|garden worker|groundskeeper,sign_videos/gardener.mp4
+motor,engine|electric motor,sign_videos/motor.mp4
+pour,pour out|decant,sign_videos/pour.mp4
+nutrition,nourishment|plant nourishment,sign_videos/nutrition.mp4
+tree,trees,sign_videos/tree.mp4
+market,marketplace|bazaar,sign_videos/market.mp4
+grow,grows|grew|grown|growing,sign_videos/grow.mp4
+cut,cutting|chop|trim,sign_videos/cut.mp4

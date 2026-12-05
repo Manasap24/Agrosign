@@ -1,0 +1,103 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\begin{document}
+
+\title{AgroSign: An Event-Aware Text-to-Indian Sign Language Video Pipeline for Agricultural Instructions}
+
+\author{\IEEEauthorblockN{Author Name(s)}
+\IEEEauthorblockA{Department / Institution\\City, Country\\email@address}}
+
+\maketitle
+
+\begin{abstract}
+Agricultural instructions contain domain-specific actions, objects, conditions, and negation that can be lost when text is mapped to isolated signs. This paper presents AgroSign, an implemented prototype that converts English agricultural text into ordered Indian Sign Language (ISL) glosses and concatenated sign-video clips. Its pipeline splits text into clauses, extracts agricultural event attributes, ranks catalogue processes using action, object, phrase, and sentence-embedding evidence, and applies a gated natural-language-inference verifier only to uncertain candidates. A rule-based ISL ordering stage creates an ideal sign sequence; a separate resolver returns available clips and explicitly reports missing concepts and fallbacks. On a manually reviewed 61-case benchmark containing 64 process events, the system achieved 100.0% precision, recall, and F1, and 100.0% status accuracy on 54 labeled cases. Removing the semantic score reduced F1 to 95.3%, while disabling the verifier did not change benchmark accuracy. Only 32 of 81 ideal sign-concept occurrences had a mapped video (39.5%). These results characterize a small diagnostic benchmark, not expected performance on unseen text. The prototype demonstrates a transparent architecture for agricultural sign-content delivery while exposing lexicon coverage and linguistic fidelity as unresolved constraints.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Indian Sign Language, agricultural accessibility, event extraction, sentence embeddings, text-to-sign, gloss generation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Agricultural guidance is commonly communicated through written or spoken language, yet the availability of accessible material in a user's preferred sign language can be limited. AgroSign explores a practical text-to-sign-video pipeline for agricultural instructions. The system takes English text and produces event-level interpretations, an ordered ISL-oriented gloss, and a playlist assembled from a curated clip library.
+
+The task is more than word substitution. An instruction such as ``Do not irrigate the field if rain arrives'' expresses an action, an object, a condition, and negative polarity. Dropping any of these can change the operational meaning. AgroSign therefore represents process events explicitly and keeps intended signs separate from the clips that happen to be available.
+
+This paper makes three contributions: (1) an interpretable agricultural process detector that combines curated lexical evidence with sentence-level semantic similarity; (2) an event-to-gloss and video-resolution pipeline that preserves status and reports missing signs; and (3) an evaluation on a manually reviewed 61-case benchmark with component ablations and explicit limitations.
+
+\section{Related Work}
+Sentence-BERT provides sentence embeddings that can be compared efficiently by cosine similarity and is used here as the semantic component for matching text to catalogue descriptions \cite{reimers2019sentencebert}. BART is a denoising sequence-to-sequence model that can be adapted to natural-language inference; AgroSign uses a BART-based entailment classifier as a verifier for uncertain candidates, rather than as the primary label selector \cite{lewis2020bart}. Rule-based English-to-ISL gloss conversion has also been studied, including systems using multiword expressions and synonym substitution \cite{ghosh2022isl}. AgroSign focuses on agricultural process recognition, event status, and transparent video coverage reporting. Unlike learned sign synthesis, its output consists of concatenated prerecorded clips; the current prototype does not model sign transitions or non-manual expression.
+
+\section{System Design}
+\subsection{Pipeline}
+The text endpoint accepts English directly and can translate Hindi or Kannada input to English before processing. The core translation path sentence-splits the text, extracts event candidates, detects process labels, constructs ISL-oriented glosses, and resolves concepts to video assets. The evaluated benchmark concerns this text-to-event path; speech recognition and input-language translation are outside the reported experiment.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm and 4mm, every node/.style={draw,rounded corners,align=center,font=\footnotesize,minimum height=7mm}, arr/.style={-{Latex},thick}]
+\node (in) {English\text};
+\node (split) [right=of in] {Sentence / clause\splitting};
+\node (event) [right=of split] {Event features\and process ranking};
+\node (verify) [below=of event] {Gated BART\verification};
+\node (gloss) [right=of event] {ISL gloss\ordering};
+\node (resolve) [right=of gloss] {Video resolution\and coverage};
+\draw[arr] (in)--(split); \draw[arr] (split)--(event); \draw[arr] (event)--(gloss); \draw[arr] (gloss)--(resolve); \draw[arr] (event)--(verify); \draw[arr] (verify.east) -| (gloss.south);
+\end{tikzpicture}
+\caption{AgroSign processing stages. The verifier runs only for uncertain shortlisted candidates and does not replace the first-stage selection.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Event Detection}
+Each event is represented with fields including agent, action, patient, method, polarity, condition, temporal relation, and process identity. Coordinated clauses and temporal references are handled before sequence construction. Candidate processes are drawn from curated CSV catalogues. For a candidate process $p$ and input clause $x$, the first-stage score is a weighted combination of action, object, phrase, and semantic evidence:
+\begin{equation}
+S(p,x)=0.35A(p,x)+0.20O(p,x)+0.20Q(p,x)+0.25E(p,x),
+\end{equation}
+where $A$, $O$, and $Q$ denote action, object, and phrase evidence, and $E$ is semantic similarity between the clause and the process description/examples. The implementation uses the \texttt{all-MiniLM-L6-v2} sentence-transformer model. A threshold and ambiguity margin gate acceptance. Only low-scoring or closely ranked candidates are sent to the BART verifier. BART produces verification metadata but cannot replace or reject the rule-compatible first-stage choice.
+
+\subsection{Gloss Ordering and Clip Resolution}
+Detected events are converted to a rule-based gloss sequence that approximates time/topic, agent, object, process, and status-marker ordering. This is a practical ISL-oriented ordering heuristic, not a complete linguistic grammar. Event status includes asserted, negated, prohibited, ceased, and hypothetical cases. Negation is represented as a sign concept and placed after the process signs.
+
+The resolver maintains two outputs. The \emph{ideal sequence} lists all concepts required to represent the event, while the \emph{renderable sequence} contains only mapped clips. Unavailable concepts and parent-concept fallbacks are reported separately. If a negative event has no negation clip, positive process clips are withheld to avoid rendering an affirmative instruction.
+
+\section{Evaluation}
+\subsection{Benchmark and Metrics}
+We evaluated the current implementation on 61 manually reviewed cases: the original 16-case benchmark and a 45-case extension. The cases cover exact terminology, synonyms, ambiguous words, agricultural process variants, multi-event passages, and status cues. Expected process IDs were compared as multisets per case, so repeated events count separately. Precision, recall, and F1 were computed over process events. Status accuracy was evaluated on the first event for cases with a labeled status. Video coverage is the fraction of emitted ideal concept occurrences with an available mapped video. Because examples were manually reviewed and the suite is small, these metrics are diagnostic rather than a held-out generalization estimate.
+
+\subsection{Results}
+The full system identified 64 process events with no false positives or false negatives on this benchmark. Table~\ref{tab:results} summarizes the aggregate results. Removing the semantic component while redistributing its weight to lexical components yielded three false positives and three false negatives. Disabling BART left measured performance unchanged. Status accuracy was 54/54. Video availability was 32/81 ideal concept occurrences.
+
+\begin{table}[t]
+\centering
+\caption{Benchmark results on 61 manually reviewed cases.}
+\label{tab:results}
+\begin{tabular}{lrrrrrr}
+\toprule
+Configuration & P (\%) & R (\%) & F1 (\%) & TP & FP & FN\\
+\midrule
+Full pipeline & 100.0 & 100.0 & 100.0 & 64 & 0 & 0\\
+BART disabled & 100.0 & 100.0 & 100.0 & 64 & 0 & 0\\
+Semantic weight zero & 95.3 & 95.3 & 95.3 & 61 & 3 & 3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The semantic ablation suggests that embedding evidence contributed to matching within this curated suite. The equal score with BART disabled indicates that the gated verifier did not alter the measured decisions on these examples. Neither result establishes behavior on naturally occurring or independently collected instructions. The measured video coverage also shows that correct process recognition does not guarantee a complete visual translation.
+
+\section{Limitations and Future Work}
+The benchmark is small and manually reviewed; some known detector gaps were not included as positive benchmark cases. In particular, several catalogued processes lack complete global action-vocabulary coverage, and the DRYING process has unresolved ambiguity with the adjective ``dry.'' The apparent perfect benchmark scores must not be interpreted as expected accuracy on unseen text. Evaluation on a larger, independently authored corpus with multiple annotators is needed.
+
+The gloss ordering is a rule-based approximation. It does not represent non-manual markers, facial expression, classifiers, or signer variation. Video output concatenates clips without coarticulation, and catalogue coverage is incomplete. Future work should expand and validate process vocabulary, increase clip coverage, collect evaluation data with ISL users and agricultural practitioners, and evaluate both semantic fidelity and clip-level comprehensibility.
+
+\section{Conclusion}
+AgroSign demonstrates an event-aware pipeline for converting agricultural text into ISL-oriented glosses and available sign-video clips. Its design combines interpretable catalogue evidence with sentence embeddings, uses a verifier only for uncertain cases, and exposes missing visual concepts rather than hiding coverage gaps. The 61-case benchmark produced perfect process-recognition scores, but its size and construction limit the claim to this diagnostic set. Improving independent evaluation, ISL linguistic fidelity, and video coverage are necessary steps toward a dependable accessibility tool.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

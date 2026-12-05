@@ -37,8 +37,6 @@ def _term_signs(text: str, events: list[dict]) -> tuple[list[dict], list[dict]]:
     """Match mapped lexical terms to signs without creating process events."""
     if any(str(event.get("polarity", "positive")).lower() == "negative" for event in events):
         return [], []
-    if re.search(r"\b(?:not|never|cannot|can't|couldn't|wouldn't|shouldn't|don't|doesn't|didn't)\b", str(text).lower()):
-        return [], []
     searchable = str(text).lower()
     searchable = re.sub(r"\b(before|after)\b.*$", lambda match: " " * len(match.group()), searchable)
     for event in events:
@@ -102,6 +100,13 @@ def _term_signs(text: str, events: list[dict]) -> tuple[list[dict], list[dict]]:
             "event_status": "asserted",
             "_match_index": match_index,
         })
+    # In an eventless negative sentence, keep the NOT sign at the end of the
+    # lexical fallback sequence so it negates the preceding action.
+    if re.search(r"\b(?:not|no|neither|never|cannot|can't|couldn't|wouldn't|shouldn't|mustn't|won't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|hasn't|haven't|hadn't)\b", str(text).lower()):
+        paired = list(zip(ideals, clips))
+        paired.sort(key=lambda pair: pair[0]["concept_id"] == "NEGATION")
+        ideals = [ideal for ideal, _ in paired]
+        clips = [clip for _, clip in paired]
     return ideals, clips
 
 
@@ -345,9 +350,13 @@ def translate_manual(text: str) -> dict:
             if clip["path"] not in seen_paths:
                 sentence_ideal_terms.append(ideal)
                 match_index = clip.pop("_match_index", 0)
+                if ideal["concept_id"] == "NEGATION":
+                    match_index = len(sentence) + 1
                 sentence_term_clips.append(clip)
                 sentence_video_segments.append((match_index, [clip["path"]]))
-                sentence_gloss.append(ideal["concept_id"])
+                sentence_gloss.append(
+                    "NOT" if ideal["concept_id"] == "NEGATION" else ideal["concept_id"]
+                )
                 seen_paths.add(clip["path"])
         if not sentence_events and not sentence_term_clips:
             diagnostics.append({

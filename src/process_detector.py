@@ -554,8 +554,9 @@ def _event_features(clause: str) -> dict:
         else:
             prefix = re.sub(r"[^a-z']+", " ", clause[:action.idx].lower().replace("’", "'").replace("‘", "'")).strip()
             match = re.search(
-                r"(?:\b(?:do|does|did|should|must|will|can|could|would|has|have|had)\s+)?"
-                r"(not|n't|never)\s*$", prefix
+                r"(?:\b(?:do|does|did|should|must|will|can|could|would|has|have|had|is|are|was|were)\s+)?"
+                r"(not|n't|never|cannot|can't|couldn't|wouldn't|shouldn't|mustn't|won't|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|hasn't|haven't|hadn't)\s*$",
+                prefix,
             )
             if match:
                 negation = match.group(1)

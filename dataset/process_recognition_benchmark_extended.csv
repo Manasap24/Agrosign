@@ -44,3 +44,42 @@ E42,water management,The farmer improved drainage after heavy rain.,DRAINAGE_MAN
 E43,crop management,The farmer pruned the plants for better growth.,PRUNING,asserted,PRUNING
 E44,post-harvest storage,The farmer stores the harvested grain.,GRAIN_STORAGE,asserted,GRAIN_STORAGE
 E45,post-harvest transport,The farmer transports the harvested grain to market.,TRANSPORTATION,asserted,TRANSPORTATION
+E46,seed quality,The farmer selects healthy seeds before sowing.,SEED_SELECTION,asserted,SEED_SELECTION
+E47,seed treatment,The farmer treats seeds with a protective fungicide.,SEED_TREATMENT,asserted,SEED_TREATMENT
+E48,direct seeding,The farmer directly seeds the field in evenly spaced rows.,DIRECT_SEEDING,asserted,DIRECT_SEEDING
+E49,gap filling,The farmer fills empty gaps where seedlings failed to grow.,GAP_FILLING,asserted,GAP_FILLING
+E50,thinning,The farmer thins crowded seedlings to give each plant more room.,THINNING,asserted,THINNING
+E51,mulching,The farmer applies straw mulch around young plants to conserve moisture.,MULCH_APPLICATION,asserted,MULCH_APPLICATION
+E52,fertilizer placement,The farmer places basal fertilizer beside the crop rows.,BASAL_FERTILIZER_APPLICATION,asserted,BASAL_FERTILIZER_APPLICATION
+E53,top dressing,The farmer applies top dressing after the crop begins growing.,TOP_DRESSING,asserted,TOP_DRESSING
+E54,foliar feeding,The farmer sprays a nutrient solution onto the leaves for foliar feeding.,FOLIAR_FEEDING,asserted,FOLIAR_FEEDING
+E55,biological pest control,The farmer releases beneficial insects to control crop pests.,BIOLOGICAL_PEST_CONTROL,asserted,BIOLOGICAL_PEST_CONTROL
+E56,trap cropping,The farmer plants a trap crop along the field boundary to attract pests away from vegetables.,TRAP_CROPPING,asserted,TRAP_CROPPING
+E57,field sanitation,The farmer removes infected residues to keep the field clean.,FIELD_SANITATION,asserted,FIELD_SANITATION
+E58,disease prevention,The farmer disinfects tools to prevent disease from spreading between plants.,DISEASE_PREVENTION,asserted,DISEASE_PREVENTION
+E59,irrigation scheduling,The farmer schedules irrigation according to soil moisture and rainfall.,IRRIGATION_SCHEDULING,asserted,IRRIGATION_SCHEDULING
+E60,water conservation,The farmer conserves water by irrigating only the root zone.,WATER_CONSERVATION,asserted,WATER_CONSERVATION
+E61,water pumping,The farmer pumps groundwater into a storage tank for later use.,WATER_PUMPING,asserted,WATER_PUMPING
+E62,water distribution,The farmer distributes canal water evenly across the field.,FIELD_WATER_DISTRIBUTION,asserted,FIELD_WATER_DISTRIBUTION
+E63,weather monitoring,"The farmer monitors rainfall and temperature before planning field work.",WEATHER_MONITORING|RAINFALL_MONITORING|TEMPERATURE_MONITORING,asserted,WEATHER_MONITORING|RAINFALL_MONITORING|TEMPERATURE_MONITORING
+E64,soil sampling,The farmer collects soil samples from several parts of the field for testing.,SOIL_SAMPLING,asserted,SOIL_SAMPLING
+E65,soil moisture monitoring,The farmer checks soil moisture every morning and irrigates only when the root zone is dry.,SOIL_MOISTURE_MONITORING|IRRIGATION,asserted,SOIL_MOISTURE_MONITORING|IRRIGATION
+E66,crop health,The farmer inspects leaves for nutrient deficiency and signs of disease.,CROP_HEALTH_ASSESSMENT|NUTRIENT_DEFICIENCY_DETECTION|DISEASE_SCOUTING,asserted,CROP_HEALTH_ASSESSMENT|NUTRIENT_DEFICIENCY_DETECTION|DISEASE_SCOUTING
+E67,harvest maturity,The farmer checks fruit maturity before deciding when to harvest.,HARVEST_MATURITY_ASSESSMENT|HARVEST_TIMING,asserted,HARVEST_MATURITY_ASSESSMENT|HARVEST_TIMING
+E68,manual harvesting,The workers manually harvest ripe tomatoes and collect them in clean baskets.,MANUAL_HARVESTING|HARVEST_COLLECTION,asserted,MANUAL_HARVESTING|HARVEST_COLLECTION
+E69,produce grading,The farmer sorts harvested produce by size and grades it before packing.,PRODUCE_SORTING|PRODUCE_GRADING|PRODUCE_PACKAGING,asserted,PRODUCE_SORTING|PRODUCE_GRADING|PRODUCE_PACKAGING
+E70,grain processing,The farmer cleans and dries grain before placing it in a storage bin.,GRAIN_CLEANING|GRAIN_DRYING|GRAIN_STORAGE,asserted,GRAIN_CLEANING|GRAIN_DRYING|GRAIN_STORAGE
+E71,cold storage,The cooperative keeps harvested vegetables in cold storage until transport.,COLD_STORAGE|PRODUCE_TRANSPORTATION,asserted,COLD_STORAGE|PRODUCE_TRANSPORTATION
+E72,market preparation,The farmer grades the produce and prepares it for sale at the market.,MARKET_GRADING_PREPARATION|MARKET_PREPARATION,asserted,MARKET_GRADING_PREPARATION|MARKET_PREPARATION
+E73,livestock management,The farmer vaccinates cattle and checks them for illness.,CATTLE_MANAGEMENT,asserted,CATTLE_MANAGEMENT
+E74,pest control negation,The farmer does not spray pesticide when beneficial insects are active.,PESTICIDE_APPLICATION,negated,PESTICIDE_APPLICATION
+E75,irrigation prohibition,Do not irrigate the field while heavy rain is falling.,IRRIGATION,prohibited,IRRIGATION
+E76,harvest cessation,The farmer stopped harvesting when the storm began.,HARVESTING,ceased,HARVESTING
+E77,conditional fertilization,The farmer applies fertilizer only if the soil test shows a nutrient shortage.,FERTILIZER_APPLICATION,asserted,FERTILIZER_APPLICATION
+E78,hypothetical irrigation,The farmer might use drip irrigation during a long dry spell.,IRRIGATION,hypothetical,IRRIGATION
+E79,negated compound sequence,The farmer did not clean or dry the grain before storage.,GRAIN_CLEANING|GRAIN_DRYING|GRAIN_STORAGE,negated,GRAIN_CLEANING|GRAIN_DRYING|GRAIN_STORAGE
+E80,mixed event sequence,"After testing soil moisture, the farmer irrigated the field, applied manure, and monitored crop growth.",SOIL_MOISTURE_MONITORING|IRRIGATION|MANURING|CROP_MONITORING,asserted,SOIL_MOISTURE_MONITORING|IRRIGATION|MANURING|CROP_MONITORING
+E81,non-agricultural control,The farmer repairs a broken water pump in the workshop.,,unknown,
+E82,descriptive control,The irrigation channel is beside the green field.,,unknown,
+E83,reported speech control,The advisor said that crop rotation can improve soil health.,,unknown,
+E84,complex process sequence,"Before the monsoon, the farmer tests soil, prepares raised beds, selects seeds, transplants seedlings, and schedules drip irrigation.",SOIL_TESTING|BED_PREPARATION|SEED_SELECTION|TRANSPLANTING|IRRIGATION_SCHEDULING|DRIP_IRRIGATION,asserted,SOIL_TESTING|BED_PREPARATION|SEED_SELECTION|TRANSPLANTING|IRRIGATION_SCHEDULING|DRIP_IRRIGATION
